@@ -1,4 +1,4 @@
-﻿[build-system]
+[build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
@@ -20,3 +20,8 @@ llm = ["anthropic", "openai"]
 
 [tool.setuptools.packages.find]
 include = ["blackbox*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: end-to-end tests that launch subprocesses"]
+

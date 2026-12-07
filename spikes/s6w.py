@@ -1,4 +1,4 @@
-﻿import relate, time, sys
+import relate, time, sys
 c=relate.connect("s6dir")
 c.execute("UNWIND range(1,5) AS i CREATE (:N {id:i})")
 print("ready", flush=True)

@@ -1,4 +1,4 @@
-﻿import relate, json
+import relate, json
 c=relate.connect(":memory:")
 c.execute("""UNWIND $s AS s CREATE (:Symbol {id:s, seq:0})""",{"s":["a","b","c","d","e"]})
 c.execute("""UNWIND $e AS e MATCH (x:Symbol {id:e[0]}),(y:Symbol {id:e[1]}) CREATE (x)-[:CALLS]->(y)""",{"e":[["a","b"],["b","c"],["c","d"],["e","b"]]})

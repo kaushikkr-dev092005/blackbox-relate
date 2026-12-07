@@ -1,4 +1,4 @@
-﻿import relate, time, os, shutil, json
+import relate, time, os, shutil, json
 p="spikes/s2.rl"
 for x in (p,): 
     if os.path.isdir(x): shutil.rmtree(x)

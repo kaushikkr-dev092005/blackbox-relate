@@ -1,4 +1,4 @@
-﻿const { chromium } = require("playwright-core");
+const { chromium } = require("playwright-core");
 (async()=>{
   const b = await chromium.launch({executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});
   const p = await b.newPage();

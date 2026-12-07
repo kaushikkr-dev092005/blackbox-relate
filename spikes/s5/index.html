@@ -1,4 +1,4 @@
-﻿<!doctype html><meta charset=utf-8><title>S5</title><pre id=out>starting</pre>
+<!doctype html><meta charset=utf-8><title>S5</title><pre id=out>starting</pre>
 <script type=module>
 const w = new Worker("./worker.js", {type:"module"});
 w.onmessage = e => { document.getElementById("out").textContent = JSON.stringify(e.data,null,1); document.title = "done"; };

@@ -1,4 +1,4 @@
-﻿# Prompts and instructions used
+# Prompts and instructions used
 
 This file records the instructions given to the AI coding agent that built this repository, in order.
 
@@ -15,3 +15,4 @@ The builder received one long brief, "BUILD PROMPT: Blackbox.relate": a flight r
 
 ## Log
 - 2026-12-07: "Start with S1 now. When S1 to S6 are done, post a short summary of the decisions and then begin M1." Spikes S1 to S6 executed; see `docs/SPIKES.md`.
+- 2026-12-07: "YES CREATE THE REPO" then "YES PROCEED AHEAD WITH M1" (confirmations: public repo lackbox-relate with topics elate and elate-neo4j-hackathon; proceed with M1). M1 built: hand-written demo target (demo-target/, 40 tests, 4 failing), scripts/verify_target.py, AST + per-test-coverage seeder.

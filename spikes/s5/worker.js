@@ -1,4 +1,4 @@
-﻿import init, { RelateDb } from "./node_modules/@relate/relate-wasm/relate.js";
+import init, { RelateDb } from "./node_modules/@relate/relate-wasm/relate.js";
 await init();
 const out = {};
 try {

@@ -1,4 +1,4 @@
-﻿# Spikes (run 7 Dec 2026 environment: Windows 11, Python 3.12.10, Node 26, Chrome 158)
+# Spikes (run 7 Dec 2026 environment: Windows 11, Python 3.12.10, Node 26, Chrome 158)
 
 Versions: relate CLI 1.5.0 (installer verified its SSHSIG signature), `relate-db` 1.5.0 (PyPI), `@relate/relate-wasm` 1.5.0 (npm). Scripts live in `spikes/`.
 
