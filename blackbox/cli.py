@@ -157,7 +157,9 @@ def cmd_doctor(args) -> int:
     exe = shutil.which("relate")
     if exe:
         ver = subprocess.run([exe, "--version"], capture_output=True, text=True).stdout.splitlines()[0]
-        print(f"relate CLI : {ver} ({exe})")
+        home = str(Path.home())
+        shown = ("~" + exe[len(home):]) if exe.lower().startswith(home.lower()) else exe  # keep shared output free of usernames
+        print(f"relate CLI : {ver} ({shown})")
     else:
         ok = False
         print("relate CLI : NOT FOUND on PATH. Install it (see README); on Windows open a new terminal after installing.")

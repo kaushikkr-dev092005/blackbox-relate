@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import re
 import sys
 from pathlib import Path
 
@@ -33,7 +34,9 @@ def render() -> str:
     subs = {
         "RL_KB": f"{FLIGHT.stat().st_size / 1024:.0f}",
         "REPLAY": captured(print_timeline, str(FLIGHT)),
-        "VERIFY": captured(run_verify, FLIGHT),
+        # The canonical checksum covers step timestamps, so it changes whenever `demo` regenerates the recording.
+        # Mask just that hash so running `demo` does not make the README (and its freshness test) stale.
+        "VERIFY": re.sub(r"checksum [0-9a-f]{12}\.\.\.", "checksum <sha256 of this recording>...", captured(run_verify, FLIGHT)),
     }
     for key, preset in PRESETS.items():
         subs[key] = "```cypher\n" + preset["cypher"] + "\n```"

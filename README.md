@@ -299,7 +299,7 @@ PASS  Q3 (root-cause chain) returns a path of length >= 3 (4)
 PASS  Q4 (hybrid recall) returns at least one incident (3)
 PASS  every HistoricalIncident is labelled synthetic
 PASS  Q1 and Q5 return rows
-PASS  export -> replay into :memory: reproduces counts (139 nodes, 410 relationships) and checksum de617474ca78...
+PASS  export -> replay into :memory: reproduces counts (139 nodes, 410 relationships) and checksum <sha256 of this recording>...
 
 verify: 12/12 checks passed
 ```
