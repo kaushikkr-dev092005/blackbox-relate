@@ -1,0 +1,11 @@
+﻿import subprocess, json, os
+p=subprocess.Popen(["relate","serve","--read-only","--mcp","stdio","--database","s6.rl"],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+def send(m): p.stdin.write(json.dumps(m)+"\n"); p.stdin.flush()
+send({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"t","version":"0"}}})
+print(p.stdout.readline()[:200])
+send({"jsonrpc":"2.0","method":"notifications/initialized"})
+send({"jsonrpc":"2.0","id":2,"method":"tools/list"})
+print([t["name"] for t in json.loads(p.stdout.readline())["result"]["tools"]])
+send({"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_cypher","arguments":{"statement":"MATCH (n:N) RETURN count(n) AS c"}}})
+print(p.stdout.readline()[:300])
+p.terminate()

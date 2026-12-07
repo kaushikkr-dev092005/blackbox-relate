@@ -1,0 +1,35 @@
+﻿# Spikes (run 7 Dec 2026 environment: Windows 11, Python 3.12.10, Node 26, Chrome 158)
+
+Versions: relate CLI 1.5.0 (installer verified its SSHSIG signature), `relate-db` 1.5.0 (PyPI), `@relate/relate-wasm` 1.5.0 (npm). Scripts live in `spikes/`.
+
+## S1 Install
+Downloaded `install.ps1`, read it (signed SHA256SUMS chain, installs to `%LOCALAPPDATA%\Programs\relate`, edits user PATH), then ran it from the file. `relate --version` prints `Relate v1.5.0`. `relate skill install` copied the skill into seven agent skill directories under the home directory (`.claude`, `.cursor`, `.copilot`, `.gemini`, `.codex`, `.config/opencode`). `relate agent-context` is short (command list, flags, exit codes). Fetched `docs/llms.txt` and `cookbook/llms.txt`. The skill's references, the vector search guide and the read-only guide are the syntax source from here on. **Decision:** none needed. A new terminal is required for PATH on Windows; during the spikes PATH was extended in-session.
+
+## S2 Python embedding
+`relate.connect("x.rl")` creates a single file. 1,000 nodes via one `UNWIND ... CREATE` and 3,000 relationships via one `UNWIND ... MATCH ... CREATE` took 0.08 s total. Reopen showed 1000 and 3000. **The Python API has explicit transactions**: `conn.autocommit = False`, then `commit()` / `rollback()`; rollback was verified to discard a write. A second `relate.connect` on a held `.rl` raises `OperationalError: storage locked`. A read-only connection to a `.rl` held by a writer fails in the CLI (exit 5) but succeeded from Python once the writer had closed. Connections are thread-affine. **Decision:** the gateway uses explicit transactions for every guarded write, and runs all store access on one dedicated thread (thread affinity), with a lock around it.
+
+## S3 Vector
+Working syntax (verified; `SEARCH` clause, not the older `db.index.vector.queryNodes`):
+```
+CREATE VECTOR INDEX inc_emb IF NOT EXISTS FOR (i:Inc) ON (i.embedding) WITH [i.kind]
+  OPTIONS {indexConfig: {`vector.dimensions`: 8, `vector.similarity_function`: 'cosine'}}
+MATCH (i:Inc)
+SEARCH i IN (VECTOR INDEX inc_emb FOR $q WHERE i.kind = 'even' LIMIT 2) SCORE AS score
+OPTIONAL MATCH (i)-[:FIXED_BY]->(f)
+RETURN i.id, score, f.id ORDER BY score DESC
+```
+Vectors are stored with `vector($list, N, FLOAT32)`. The query vector may also be a stored list property (`FOR t.e`), which is what Q4 needs for `stack_embedding`. The pre-filter may only name properties listed in the index's `WITH [...]`. Scores are rebounded cosine in [0,1] (orthogonal = 0.5). Search is an exact scan, not ANN; say so in the README. It also works inside the WASM build.
+
+## S4 Paths
+All of these ran: `-[:CALLS]-{1,3}` (undirected quantified), `-[:CALLS*1..3]-`, `(s)(()-[:CALLS]-()){1,3}(n)`, `ANY SHORTEST ... -[:CALLS]->+`, `shortestPath((a)-[:CALLS*]-(b))`. `EXPLAIN` runs and returns an empty row set; the plan is on the cursor summary (`cur.consume().plan`) in Python. **Decision:** Q1/Q2 use `-[:CALLS]-{1,k}`. Plans are captured from `consume().plan`.
+
+## S5 Browser (critical)
+Static page + dedicated module worker importing `@relate/relate-wasm` 1.5.0, replaying 200 nodes and 600 relationships with parameterised `UNWIND` into `new RelateDb()`, then a quantified-path query and a vector `SEARCH`: all correct in headless Chrome 158. Python's `http.server` serves the wasm as `application/wasm`; no COOP/COEP headers needed. **Stretch (raw `.rl` in the browser): fails.** The OPFS store is an internal layout (`catalog` file with magic `MDBOPF01`, 64 `slot-NN` files, WAL magic `MDBWAL01`, JSON snapshot) rather than the `.rl` container, and there is no documented import. Writing `.rl` bytes into `slot-00` and calling `RelateDb.open` opened an empty store. **Decision:** the viewer loads `*.graph.json` by replay. The README must not claim `.rl` loading in the browser. OPFS persistence of the replayed graph stays an optional extra. The docs list only Chrome as checked.
+
+## S6 Modes and tooling
+(a) `--read-only=live` works on a **directory** store while another process writes (a live follower saw the writer's state and a later snapshot saw the new commit). Docs and CLI refuse it on a `.rl` (exit 1) and a `.rl` held by a writer rejects any other CLI opener with exit 5. **Decision:** the live run uses a directory store (`runs/live/`), the gateway is the only writer, and the final artifact is `relate clone runs/live stores/demo-flight.rl`. (b) `relate clone` directory to `.rl` and back both exit 0 and preserve data. (c) `relate serve --read-only --mcp stdio --database x.rl` completes the MCP handshake and lists exactly `read_cypher` and `get_schema` (no `write_cypher`); `read_cypher` returned the right count.
+
+## Other facts learned
+- A unique constraint cannot coexist with a plain index on the same label and property; use `CREATE CONSTRAINT ... REQUIRE s.id IS UNIQUE` alone, or an index alone.
+- MCP Python SDK installed as `mcp` 2.3.0; `coverage` 7.18.0; `pytest` 9.1.1.
+- `npm` is blocked by PowerShell execution policy on this machine; use `npm.cmd`.

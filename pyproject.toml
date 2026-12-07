@@ -1,0 +1,22 @@
+﻿[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blackbox-relate"
+version = "0.1.0"
+description = "Flight recorder and causal time-machine for multi-agent coding runs, built on Relate"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "relate-db==1.5.0",
+  "mcp==2.3.0",
+  "coverage==7.18.0",
+  "pytest==9.1.1",
+]
+
+[project.optional-dependencies]
+llm = ["anthropic", "openai"]
+
+[tool.setuptools.packages.find]
+include = ["blackbox*"]

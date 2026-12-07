@@ -1,0 +1,17 @@
+﻿# Prompts and instructions used
+
+This file records the instructions given to the AI coding agent that built this repository, in order.
+
+## 0. Master build prompt (summary)
+The builder received one long brief, "BUILD PROMPT: Blackbox.relate": a flight recorder and causal time-machine for multi-agent coding runs, built on Relate by Neo4j. Key instructions:
+- Run spikes S1 to S6 first (install, Python embedding, vector, paths, browser WASM, modes) and record outcomes in `docs/SPIKES.md` before building.
+- Milestones M0 to M6, commit at the end of each, keep this file updated.
+- One writer process (a gateway) serving three scripted agent processes over MCP, with a graph-backed guard (`STALE_BASE`, `INVARIANT_BREACH`).
+- A deterministic zero-key embedding implemented identically in Python and JavaScript.
+- Queries Q1 to Q5, a `verify` command, and a static WASM viewer with a time-machine slider.
+- Rules: no faking, no overclaiming, verify every snippet against real Relate, disclose all AI and third-party tools.
+
+(The full brief is the author's private working document; it is summarised here rather than copied verbatim.)
+
+## Log
+- 2026-12-07: "Start with S1 now. When S1 to S6 are done, post a short summary of the decisions and then begin M1." Spikes S1 to S6 executed; see `docs/SPIKES.md`.

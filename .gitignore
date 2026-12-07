@@ -1,0 +1,17 @@
+﻿__pycache__/
+*.pyc
+.env
+.venv/
+node_modules/
+runs/
+*.egg-info/
+.pytest_cache/
+.coverage
+dist/
+viewer/dist/
+spikes/s2.rl
+spikes/s6dir/
+spikes/s6back/
+spikes/s6.rl
+spikes/s5/sample.rl
+spikes/s5/package-lock.json
