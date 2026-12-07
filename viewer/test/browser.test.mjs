@@ -269,6 +269,135 @@ try {
     await ph.close();
   });
 
+  // ---------------------------------------------------------------- redesign: isometric workflow view
+  const overlapping = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+  async function noOverlap(p, label) {
+    await p.evaluate(() => { location.hash = "t=10"; });
+    await p.waitForTimeout(900);
+    const r = await p.evaluate(() => {
+      const box = (el) => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
+      const slabs = [...document.querySelectorAll("#isohost .step .walls")].map((el) => ({ seq: el.closest(".step").dataset.seq, ...box(el) }));
+      const over = {};
+      for (const sel of ["#explorer", "#topbar .pillbar", "#side", "#tools .capsule", "#timeline"]) {
+        const els = [...document.querySelectorAll(sel)].filter((e) => e.offsetParent !== null && !e.classList.contains("hidden"));
+        els.forEach((e, i) => { over[sel + i] = box(e); });
+      }
+      return { slabs, over, explorer: document.querySelector(".app").classList.contains("ex-open") };
+    });
+    assert.equal(r.slabs.length, 10);
+    for (const s of r.slabs) for (const [k, o] of Object.entries(r.over)) assert.ok(!overlapping(s, o), `${label}: slab #${s.seq} overlaps ${k} ${JSON.stringify(o)} vs ${JSON.stringify(s)}`);
+  }
+  for (const [w, h] of [[1440, 900], [1280, 720]]) {
+    await test(`layout ${w}x${h}: the #1 to #10 path never sits under the explorer, pill bar, inspector, capsules or dock`, async () => {
+      const p = await newPage(ctx, { width: w, height: h });
+      await open(p);
+      await p.waitForTimeout(700);
+      await noOverlap(p, `${w}x${h}`);
+      // and again with the explorer toggled the other way
+      await p.locator("#explToggle").click();
+      await p.waitForTimeout(900);
+      await noOverlap(p, `${w}x${h} explorer toggled`);
+      const m = await p.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, sh: document.documentElement.scrollHeight, ih: innerHeight }));
+      assert.ok(m.sw <= m.iw + 1 && m.sh <= m.ih + 1, JSON.stringify(m));
+      await p.close();
+    });
+  }
+
+  await test("every t from 1 to 10 renders: slabs shown equal t, health badge and slice count follow the Cypher result", async () => {
+    const p = await newPage(ctx);
+    await open(p, "t=1");
+    for (let t = 1; t <= 10; t++) {
+      await p.locator("#slider").fill(String(t)); await settled(p, t);
+      const shown = await p.evaluate(() => [...document.querySelectorAll("#isohost .step")].filter((e) => !e.classList.contains("future")).length);
+      assert.equal(shown, t, `slabs shown at t=${t}`);
+      const health = await text(p, "#health");
+      if (t < 10) assert.equal(health, "36/40 pass", `health at t=${t}`); else assert.equal(health, "40/40 pass");
+    }
+    await p.close();
+  });
+
+  await test("guard moment choreography: reaching t=8 fires the prism shockwave and the slab recoil, and the inspector lands on #8", async () => {
+    const p = await newPage(ctx);
+    await open(p, "t=7");
+    await p.evaluate(() => { window.__fx = new Set(); new MutationObserver((ms) => ms.forEach((m) => { const c = m.target.classList; for (const k of ["shock", "recoil", "flash", "enter"]) if (c.contains(k)) window.__fx.add(k); }))
+      .observe(document.getElementById("isohost"), { attributes: true, attributeFilter: ["class"], subtree: true }); });
+    await p.keyboard.press("ArrowRight");
+    await settled(p, 8);
+    await p.waitForFunction(() => ["shock", "recoil"].every((k) => window.__fx.has(k)), null, { timeout: 4000 });
+    await p.waitForFunction(() => document.getElementById("pane-inspect").innerText.includes("#8 propose_edit") && document.getElementById("pane-inspect").innerText.includes("REJECTED"));
+    assert.match(await text(p, "#pane-inspect"), /invariant #4/);
+    await p.keyboard.press("ArrowRight"); await settled(p, 9);
+    await p.keyboard.press("ArrowRight"); await settled(p, 10);
+    await p.waitForFunction(() => document.getElementById("health").textContent === "40/40 pass");
+    await p.close();
+  });
+
+  await test("shortcuts: g jumps to the guard moment, space plays and pauses", async () => {
+    const p = await newPage(ctx);
+    await open(p, "t=2");
+    await p.locator("body").click({ position: { x: 5, y: 5 } });
+    await p.keyboard.press("g"); await settled(p, 8);
+    await p.keyboard.press("ArrowLeft"); await settled(p, 7);
+    await p.keyboard.press(" ");
+    await p.waitForFunction(() => document.getElementById("play").innerText.includes("Pause"));
+    await settled(p, 8);
+    await p.keyboard.press(" ");
+    await p.waitForFunction(() => document.getElementById("play").innerText.includes("Play"));
+    await p.close();
+  });
+
+  await test("Run Cypher in this tab: the call to action runs real Cypher and shows rows with a millisecond timing", async () => {
+    const p = await newPage(ctx);
+    await open(p, "q=Q2");
+    await p.waitForFunction(() => document.querySelectorAll("#qOut table tbody tr").length === 8);
+    assert.equal((await text(p, "#qRun")).trim(), "Run Cypher in this tab");
+    await p.evaluate(() => { document.getElementById("qOut").innerHTML = ""; });
+    await p.locator("#qRun").click();
+    await p.waitForFunction(() => /8 rows in [\d.]+ ms \(Relate WASM, in this tab\)/.test(document.getElementById("qOut").innerText));
+    // Q1..Q5 quick-select chips switch the preset
+    await p.locator('#qChips [data-q="Q5"]').click();
+    assert.equal(await p.locator("#qSel").inputValue(), "Q5");
+    await p.close();
+  });
+
+  await test("rail modes switch view and layers; layers fade (14%) instead of vanishing in the isometric view", async () => {
+    const p = await newPage(ctx);
+    await open(p);
+    if (!(await p.locator("#layers").isVisible())) await p.locator("#explToggle").click();
+    await p.locator('#layers [data-layer="evidence"]').click();
+    await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(() => Number(getComputedStyle(document.querySelector("#isohost .gates")).opacity).toFixed(2)), "0.14");
+    await p.locator('#layers [data-layer="evidence"]').click();
+    await p.locator('.rail-btn[data-mode="code"]').click();
+    await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById("cy")).visibility), "visible");
+    assert.equal(await p.evaluate(() => getComputedStyle(document.getElementById("isohost")).visibility), "hidden");
+    await p.locator('.rail-btn[data-mode="workflow"]').click();
+    await p.close();
+  });
+
+  await test("the tooltip on the Relate badge shows the whole sentence, never clipped", async () => {
+    const p = await newPage(ctx);
+    await open(p, "", "?opfs=0");
+    await p.locator("#badge").hover();
+    await p.waitForFunction(() => !document.getElementById("tip").hidden);
+    const tip = await p.evaluate(() => { const t = document.getElementById("tip"); return { text: t.textContent, sw: t.scrollWidth, cw: t.clientWidth, sh: t.scrollHeight, ch: t.clientHeight }; });
+    assert.match(tip.text, /Relate WASM 1\.5\.0/); assert.match(tip.text, /0 external network calls/);
+    assert.ok(tip.sw <= tip.cw + 1 && tip.sh <= tip.ch + 1, JSON.stringify(tip));
+    assert.doesNotMatch(tip.text, /\u2026|\.\.\.$/);
+    await p.close();
+  });
+
+  await test("prefers-reduced-motion: no CSS animation runs on the scene", async () => {
+    const rctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: "reduce" });
+    const p = await rctx.newPage();
+    await p.goto(`${base}${V}/#t=10`);
+    await p.waitForFunction(() => window.__blackbox && window.__blackbox.ready, null, { timeout: 90000 });
+    const running = await p.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect && a.effect.getTiming().iterations !== 0 && a.effect.getComputedTiming().duration > 1).length);
+    assert.equal(running, 0);
+    await rctx.close();
+  });
+
   await test("no console errors and no uncaught page errors during the whole run", async () => {
     assert.deepEqual(pageErrors, []);
     assert.deepEqual(consoleErrors, []);

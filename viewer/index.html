@@ -9,18 +9,6 @@
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<header id="top">
-  <div class="brand"><strong>Blackbox</strong><span class="dot">.</span>relate</div>
-  <p id="explain">Replay of three coding agents fixing a broken library, as one Relate graph queried live in this tab with
-    Relate WASM. <b class="acc-ok">Green</b> = accepted, <b class="acc-bad">red</b> = rejected by the guard.
-    Drag the slider: every view is the <code>seq &le; t</code> slice, computed by Cypher.</p>
-  <div class="head-right">
-    <label class="btn" for="file">Open graph.json</label>
-    <input id="file" type="file" accept=".json,application/json" hidden>
-    <span id="badge" class="badge" title="where the Relate database lives">starting&hellip;</span>
-  </div>
-</header>
-
 <div id="boot" class="boot">
   <b>Loading viewer&hellip;</b>
   <p>If this message does not go away, the page was probably opened as a file. Serve the folder over HTTP:
@@ -28,43 +16,126 @@
   A browser with module workers and WebAssembly is required (current Chrome, Edge, Firefox or Safari).</p>
 </div>
 <div id="error" class="error" hidden></div>
+<input id="file" type="file" accept=".json,application/json" hidden>
 
-<main id="main" hidden>
-  <section id="stage">
-    <div id="cy" role="img" aria-label="Graph of the recorded agent run"></div>
-    <div id="layers" class="chips" aria-label="layers"></div>
-    <div id="legend" class="legend"></div>
-    <div id="slicestat" class="slicestat"></div>
-  </section>
+<div id="main" class="app" hidden>
+  <!-- zone 1: obsidian icon rail -->
+  <nav id="rail" aria-label="views">
+    <div class="mark" title="Blackbox.relate"><svg viewBox="0 0 24 24" width="22" height="22" fill="#E4FA70" aria-hidden="true"><path d="M13.2 1.5 4 13.4h6.2L9.4 22.5 20 9.6h-6.3z"/></svg></div>
+    <button class="rail-btn on" data-mode="workflow" data-tip="Workflow: isometric agent steps" aria-label="Workflow"></button>
+    <button class="rail-btn" data-mode="code" data-tip="Code Graph: symbols and call graph" aria-label="Code Graph"></button>
+    <button class="rail-btn" data-mode="evidence" data-tip="Failures &amp; Invariants: causal layer" aria-label="Failures and Invariants"></button>
+    <button class="rail-btn" data-mode="tests" data-tip="Tests &amp; Coverage: test suite layer" aria-label="Tests and Coverage"></button>
+    <button class="rail-btn" data-mode="console" data-tip="Cypher Console: run Q1&ndash;Q5 live" aria-label="Cypher Console"></button>
+    <span class="grow"></span>
+    <button id="explToggle" class="rail-btn" data-tip="Collapse / expand explorer" aria-label="Toggle explorer" aria-expanded="true"></button>
+  </nav>
 
-  <aside id="side">
-    <nav id="tabs" role="tablist">
-      <button role="tab" data-tab="inspect" class="on">Inspect</button>
-      <button role="tab" data-tab="guard">Guard</button>
-      <button role="tab" data-tab="chain">Causal chain</button>
-      <button role="tab" data-tab="query">Query</button>
-    </nav>
-    <div id="pane-inspect" class="pane"></div>
-    <div id="pane-guard" class="pane" hidden></div>
-    <div id="pane-chain" class="pane" hidden></div>
-    <div id="pane-query" class="pane" hidden></div>
+  <!-- zone 2: floating lavender explorer -->
+  <aside id="explorer" aria-label="explorer">
+    <div class="ex-head">
+      <b class="ex-title">Blackbox.relate</b>
+      <button id="searchBtn" class="circ" data-tip="Search nodes" aria-label="Search nodes"></button>
+      <label id="openLbl" class="circ" for="file" data-tip="Open graph.json" aria-label="Open graph.json" tabindex="0"></label>
+    </div>
+    <div id="searchRow" hidden><input id="searchIn" type="text" placeholder="symbol, step, test&hellip;" aria-label="search nodes" autocomplete="off"><div id="searchOut"></div></div>
+    <div class="seg" role="tablist"><button class="on" data-ex="layers" role="tab">Layers</button><button data-ex="props" role="tab">Properties</button></div>
+    <div id="ex-layers" class="ex-body">
+      <h5>GRAPH SLICES</h5>
+      <div id="layers" class="chips" aria-label="layers"></div>
+      <h5>SYMBOLS TOUCHED</h5>
+      <div id="symbols" class="sympills"></div>
+      <h5>AGENTS &amp; STATUS</h5>
+      <ul id="agentsList" class="status-list"></ul>
+    </div>
+    <div id="ex-props" class="ex-body" hidden>
+      <h5>ACTIVE SLICE</h5>
+      <dl id="propsList" class="kv"></dl>
+      <h5>LEGEND</h5>
+      <div id="legend" class="legend"></div>
+    </div>
   </aside>
 
-  <section id="timeline">
+  <!-- the canvas: crisp white dot grid, two renderers share it -->
+  <section id="stage" aria-label="graph canvas">
+    <div id="isohost" class="host on"></div>
+    <div id="cy" class="host" role="img" aria-label="Graph of the recorded agent run"></div>
+  </section>
+
+  <!-- zone 3: floating top pill bar -->
+  <header id="topbar">
+    <div class="pillbar" id="pillLeft">
+      <span class="avatar r" aria-hidden="true">R</span>
+      <button id="flightBtn" class="flight" aria-haspopup="menu" aria-expanded="false"><span class="bolt">&#9889;</span> <span id="flightName">Flight</span> <i class="caret"></i></button>
+      <span id="slicebadge" class="slicebadge mono">seq &lt;= 0</span>
+      <button id="cypherBtn" class="circ" data-tip="Live Cypher query" aria-label="Live Cypher query"></button>
+      <button id="opfsBtn" class="circ" data-tip="Relate WASM 1.5.0" aria-label="OPFS store status"></button>
+      <div id="flightMenu" class="menu" hidden role="menu"></div>
+    </div>
+    <div class="pillbar" id="pillRight">
+      <span id="avatars" class="avatars"></span>
+      <span id="badge" class="badge" data-tip="starting&hellip;" tabindex="0"><i class="live"></i><span class="b-short">Relate WASM 1.5.0</span><span class="b-full">starting&hellip;</span></span>
+      <label id="plusBtn" class="circ solid" for="file" data-tip="Open graph.json" aria-label="Open graph.json" tabindex="0"></label>
+    </div>
+  </header>
+
+  <!-- zone 4: dashed isometric inspector card -->
+  <section id="side" aria-label="inspector">
+    <button id="inspClose" class="x-btn" aria-label="Collapse inspector" title="Collapse inspector"></button>
+    <div id="preview" class="previewbox"></div>
+    <div class="subcard">
+      <nav id="tabs" role="tablist">
+        <button role="tab" data-tab="inspect" class="on">Inspect</button>
+        <button role="tab" data-tab="guard">Guard</button>
+        <button role="tab" data-tab="chain">Causal</button>
+        <button role="tab" data-tab="query">Query</button>
+      </nav>
+      <div class="panes">
+        <div id="pane-inspect" class="pane"></div>
+        <div id="pane-guard" class="pane" hidden></div>
+        <div id="pane-chain" class="pane" hidden></div>
+        <div id="pane-query" class="pane" hidden></div>
+      </div>
+      <button id="cta" class="cta" type="button">Inspect Guard Moment</button>
+    </div>
+  </section>
+  <button id="inspOpen" class="insp-open" hidden aria-label="Open inspector">Inspector</button>
+
+  <!-- zone 5a: right-edge tool capsules -->
+  <div id="tools" aria-label="tools">
+    <div class="capsule">
+      <button id="toolSelect" class="tool on" data-tip="Select (clear highlight)" aria-label="Select"></button>
+      <button id="toolFocus" class="tool" data-tip="Focus active slice: dim untouched nodes" aria-pressed="false" aria-label="Focus active slice"></button>
+      <button id="zoomIn" class="tool" data-tip="Zoom in" aria-label="Zoom in"></button>
+      <button id="zoomOut" class="tool" data-tip="Zoom out" aria-label="Zoom out"></button>
+      <button id="fitBtn" class="tool" data-tip="Fit view" aria-label="Fit view"></button>
+    </div>
+    <div class="capsule">
+      <button id="prev" class="tool" data-tip="Previous step (left arrow)" aria-label="Previous step"></button>
+      <button id="next" class="tool" data-tip="Next step (right arrow)" aria-label="Next step"></button>
+    </div>
+  </div>
+
+  <!-- zone 5b: floating flight-recorder dock -->
+  <section id="timeline" aria-label="timeline">
     <div class="tl-controls">
-      <button id="play" class="btn" title="play / pause (space)">Play</button>
-      <button id="prev" class="btn" title="back one seq (left arrow)">&lsaquo;</button>
-      <button id="next" class="btn" title="forward one seq (right arrow)">&rsaquo;</button>
+      <button id="play" class="dock-btn" title="play / pause (space)">Play</button>
       <output id="tlabel" class="mono">t = 0</output>
-      <button id="guardBtn" class="btn bad" title="jump to the guard rejection (g)">Guard moment</button>
-      <button id="fitBtn" class="btn" title="fit the visible graph">Fit</button>
+      <span id="health" class="health mono" title="latest test run at or before t">no test run yet</span>
+      <span id="slicestat" class="slicestat mono"></span>
+      <button id="guardBtn" class="guard-btn" title="jump to the guard rejection (g)"><span class="gd">&#9670;</span> Guard Moment</button>
     </div>
     <div class="tl-body">
-      <div id="lanes"></div>
+      <div id="lanewrap">
+        <div id="lanes"></div>
+        <svg id="handoff" viewBox="0 0 1000 66" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div id="playhead"></div>
+      </div>
       <input id="slider" type="range" min="0" max="0" value="0" step="1" aria-label="time (seq)">
     </div>
   </section>
-</main>
+</div>
+<div id="tip" role="tooltip" hidden></div>
 <script type="module" src="./app.js"></script>
 </body>
 </html>

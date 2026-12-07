@@ -2,12 +2,11 @@
 import cytoscape from "./vendor/cytoscape/cytoscape.esm.min.js";
 
 export const COLORS = {
-  bg: "#0b0f14", panel: "#11171f", line: "#223041", text: "#c9d4e0", dim: "#6b7a8c",
-  accept: "#35d49a",   // accepted / passed / modified
-  reject: "#ff5d73",   // rejected / failed / blocked
-  node: "#1d2835", nodeBorder: "#3a4b60", step: "#233143", memory: "#2a2540",
+  bg: "#FFFFFF", panel: "#FFFFFF", line: "#14161D", text: "#14161D", dim: "#5B6178",
+  accept: "#0F7A56",   // accepted / passed / modified
+  reject: "#D92D3A",   // rejected / failed / blocked
+  node: "#FFFFFF", nodeBorder: "#14161D", step: "#FFFFFF", memory: "#EEF998",
 };
-
 const ALWAYS_HIDDEN_LABELS = new Set(["Meta", "Run"]);
 const ALWAYS_HIDDEN_TYPES = new Set(["IN_RUN"]);
 
@@ -112,48 +111,50 @@ export function computeLayout(nodes, edges) {
   return { pos, width, evY, testY, codeY };
 }
 
+const INK = "#14161D";
 const STYLE = [
   { selector: "node", style: {
-    "background-color": COLORS.node, "border-color": COLORS.nodeBorder, "border-width": 1, color: COLORS.text,
-    "font-family": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", "font-size": 11, label: "data(label)",
+    "background-color": COLORS.node, "border-color": INK, "border-width": 1.25, color: INK,
+    "font-family": "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace", "font-size": 11, label: "data(label)",
     "text-valign": "center", "text-halign": "center", "text-wrap": "none", shape: "round-rectangle",
-    width: "data(w)", height: 22, padding: "6px", "min-zoomed-font-size": 5, "overlay-opacity": 0,
-    "underlay-opacity": 0, "underlay-padding": 6, "underlay-color": "#e8f1ff" } },
-  { selector: "node[kind = 'File']", style: { shape: "tag", "background-color": "#161e29", color: COLORS.dim, "font-size": 10 } },
-  { selector: "node[kind = 'Agent']", style: { shape: "round-rectangle", "background-color": "#161e29", "font-size": 12, "font-weight": "bold" } },
-  { selector: "node[kind = 'Step']", style: { shape: "ellipse", "background-color": COLORS.step, "font-size": 11, height: 34, padding: "10px" } },
-  { selector: "node[kind = 'TestCase']", style: { shape: "diamond", "background-color": "#1a222e", "font-size": 9, width: 26, height: 26, padding: "0px", "text-valign": "bottom", "text-margin-y": 5 } },
-  { selector: "node[kind = 'TestRun']", style: { shape: "barrel", "background-color": "#1a2430" } },
-  { selector: "node[kind = 'TestFailure']", style: { shape: "octagon", "background-color": "#3a1f28", "border-color": COLORS.reject, "font-size": 10 } },
-  { selector: "node[kind = 'RootCause']", style: { shape: "hexagon", "background-color": "#2a2f44", "border-color": "#8b9bff", height: 30 } },
-  { selector: "node[kind = 'Invariant']", style: { shape: "pentagon", "background-color": "#1f2c3d", "border-color": "#e8f1ff", "border-width": 2, height: 32 } },
-  { selector: "node[kind = 'HistoricalIncident']", style: { shape: "rhomboid", "background-color": COLORS.memory, "border-style": "dashed", "border-color": "#8a7fd0", "font-size": 10, height: 30 } },
-  // semantics: green = accepted/passed/modified, red = rejected/failed/blocked
+    width: "data(w)", height: 24, padding: "6px", "min-zoomed-font-size": 5, "overlay-opacity": 0,
+    "underlay-opacity": 0, "underlay-padding": 7, "underlay-color": "#E4FA70" } },
+  { selector: "node[kind = 'File']", style: { shape: "tag", "background-color": "#F4F2FF", color: COLORS.dim, "font-size": 10 } },
+  { selector: "node[kind = 'Agent']", style: { shape: "round-rectangle", "background-color": "#D9D2FD", "font-size": 12, "font-weight": "bold" } },
+  { selector: "node[kind = 'Step']", style: { shape: "ellipse", "background-color": "#FFFFFF", "font-size": 11, height: 36, padding: "10px" } },
+  { selector: "node[kind = 'TestCase']", style: { shape: "diamond", "background-color": "#FFFFFF", "font-size": 9, width: 26, height: 26, padding: "0px", "text-valign": "bottom", "text-margin-y": 5 } },
+  { selector: "node[kind = 'TestRun']", style: { shape: "barrel", "background-color": "#F4F2FF" } },
+  { selector: "node[kind = 'TestFailure']", style: { shape: "octagon", "background-color": "#FFE0E2", "border-color": COLORS.reject, "font-size": 10 } },
+  { selector: "node[kind = 'RootCause']", style: { shape: "hexagon", "background-color": "#E8E3FE", "border-color": "#4A3FB0", height: 30 } },
+  { selector: "node[kind = 'Invariant']", style: { shape: "pentagon", "background-color": "#E8E3FE", "border-color": INK, "border-width": 2, height: 32 } },
+  { selector: "node[kind = 'HistoricalIncident']", style: { shape: "rhomboid", "background-color": COLORS.memory, "border-style": "dashed", "font-size": 10, height: 30 } },
+  // semantics: mint = accepted/passed/modified, coral = rejected/failed/blocked
   { selector: "node.ok", style: { "border-color": COLORS.accept } },
-  { selector: "node.accepted", style: { "background-color": "#12382b", "border-color": COLORS.accept, "border-width": 2 } },
-  { selector: "node.rejected", style: { "background-color": "#42202a", "border-color": COLORS.reject, "border-width": 2 } },
-  { selector: "node.failing", style: { "border-color": COLORS.reject, "border-width": 2 } },
-  { selector: "node.modified", style: { "background-color": "#12382b", "border-color": COLORS.accept, "border-width": 3 } },
+  { selector: "node.accepted", style: { "background-color": "#D5F5D6", "border-color": COLORS.accept, "border-width": 2 } },
+  { selector: "node.rejected", style: { "background-color": "#FFE0E2", "border-color": COLORS.reject, "border-width": 2 } },
+  { selector: "node.failing", style: { "background-color": "#FFE0E2", "border-color": COLORS.reject, "border-width": 2 } },
+  { selector: "node.modified", style: { "background-color": "#D5F5D6", "border-color": COLORS.accept, "border-width": 3 } },
   { selector: "node.proposedRejected", style: { "border-color": COLORS.reject, "border-width": 3, "border-style": "dashed" } },
-  { selector: "node.protected", style: { "border-color": "#e8f1ff", "border-width": 3, "border-style": "double" } },
-  { selector: "node.hl", style: { "underlay-opacity": 0.28, "z-index": 20 } },
-  { selector: "node.dim", style: { opacity: 0.22 } },
-  { selector: "node:selected", style: { "border-color": "#ffffff", "border-width": 3, "underlay-opacity": 0.35 } },
+  { selector: "node.protected", style: { "border-color": INK, "border-width": 3.5, "border-style": "double" } },
+  { selector: "node.hl", style: { "underlay-opacity": 0.75, "z-index": 20 } },
+  { selector: "node.dim", style: { opacity: 0.2 } },
+  { selector: "node.untouched", style: { opacity: 0.18 } },
+  { selector: "node:selected", style: { "border-color": INK, "border-width": 3, "underlay-opacity": 0.9 } },
   { selector: "edge", style: {
-    width: 1, "line-color": "#344559", "target-arrow-color": "#344559", "target-arrow-shape": "triangle", "arrow-scale": 0.8,
-    "curve-style": "bezier", opacity: 0.8, "font-size": 9, color: COLORS.dim, "overlay-opacity": 0 } },
-  { selector: "edge[type = 'CALLS']", style: { "line-color": "#4a6178", "target-arrow-color": "#4a6178" } },
-  { selector: "edge[type = 'COVERS']", style: { "line-style": "dashed", width: 1, opacity: 0.45 } },
-  { selector: "edge[type = 'CONTAINS']", style: { opacity: 0.25, "target-arrow-shape": "none" } },
-  { selector: "edge[type = 'EXECUTED']", style: { opacity: 0.35, "target-arrow-shape": "none" } },
-  { selector: "edge[type = 'INSPECTED']", style: { "line-style": "dotted", opacity: 0.5 } },
-  { selector: "edge[type = 'PROPOSED']", style: { "line-style": "dashed", opacity: 0.6 } },
-  { selector: "edge[type = 'MODIFIED']", style: { "line-color": COLORS.accept, "target-arrow-color": COLORS.accept, width: 2.5, opacity: 1 } },
-  { selector: "edge[type = 'BLOCKED_BY']", style: { "line-color": COLORS.reject, "target-arrow-color": COLORS.reject, width: 2.5, opacity: 1, label: "data(text)", "text-background-color": COLORS.bg, "text-background-opacity": 0.9, "text-background-padding": 2 } },
-  { selector: "edge[type = 'CONFLICTS_WITH']", style: { "line-color": COLORS.reject, "target-arrow-color": COLORS.reject, "line-style": "dashed", width: 2, label: "data(text)" } },
-  { selector: "edge[type = 'PROTECTS']", style: { "line-color": "#e8f1ff", "target-arrow-color": "#e8f1ff", opacity: 0.8 } },
-  { selector: "edge[type = 'SIMILAR_TO']", style: { "line-color": "#8a7fd0", "target-arrow-color": "#8a7fd0", "line-style": "dashed", label: "data(text)" } },
-  { selector: "edge.hl", style: { width: 3.5, opacity: 1, "line-color": "#e8f1ff", "target-arrow-color": "#e8f1ff", "z-index": 20 } },
+    width: 1.25, "line-color": "#9AA2BD", "target-arrow-color": "#9AA2BD", "target-arrow-shape": "triangle", "arrow-scale": 0.8,
+    "curve-style": "bezier", opacity: 0.9, "font-size": 9, color: COLORS.dim, "overlay-opacity": 0 } },
+  { selector: "edge[type = 'CALLS']", style: { "line-color": "#5B6178", "target-arrow-color": "#5B6178" } },
+  { selector: "edge[type = 'COVERS']", style: { "line-style": "dashed", width: 1, opacity: 0.5 } },
+  { selector: "edge[type = 'CONTAINS']", style: { opacity: 0.35, "target-arrow-shape": "none" } },
+  { selector: "edge[type = 'EXECUTED']", style: { opacity: 0.4, "target-arrow-shape": "none" } },
+  { selector: "edge[type = 'INSPECTED']", style: { "line-style": "dotted", opacity: 0.7 } },
+  { selector: "edge[type = 'PROPOSED']", style: { "line-style": "dashed", opacity: 0.8 } },
+  { selector: "edge[type = 'MODIFIED']", style: { "line-color": "#149B6B", "target-arrow-color": "#149B6B", width: 2.5, opacity: 1 } },
+  { selector: "edge[type = 'BLOCKED_BY']", style: { "line-color": "#E5484D", "target-arrow-color": "#E5484D", width: 2.5, opacity: 1, label: "data(text)", "text-background-color": "#FFFFFF", "text-background-opacity": 1, "text-background-padding": 2 } },
+  { selector: "edge[type = 'CONFLICTS_WITH']", style: { "line-color": "#E5484D", "target-arrow-color": "#E5484D", "line-style": "dashed", width: 2, label: "data(text)", "text-background-color": "#FFFFFF", "text-background-opacity": 1 } },
+  { selector: "edge[type = 'PROTECTS']", style: { "line-color": INK, "target-arrow-color": INK, opacity: 0.8 } },
+  { selector: "edge[type = 'SIMILAR_TO']", style: { "line-color": "#4A3FB0", "target-arrow-color": "#4A3FB0", "line-style": "dashed", label: "data(text)", "text-background-color": "#FFFFFF", "text-background-opacity": 1 } },
+  { selector: "edge.hl", style: { width: 3.5, opacity: 1, "line-color": INK, "target-arrow-color": INK, "z-index": 20 } },
   { selector: "edge.dim", style: { opacity: 0.08 } },
 ];
 
@@ -206,6 +207,13 @@ export class GraphView {
     this.cy.elements().remove();
     this.cy.add(els.filter((el) => el.group === "nodes" || (have.has(el.data.source) && have.has(el.data.target))));
     this.failingTests = failingTests;
+  }
+
+  /** Focus mode: dim symbols that no step touched (inspected, proposed, modified) and no invariant protects. */
+  setFocus(on) {
+    const touched = new Set();
+    this.cy.edges().forEach((e) => { if (["INSPECTED", "PROPOSED", "MODIFIED", "PROTECTS"].includes(e.data("type"))) touched.add(e.data("target")); });
+    this.cy.nodes("[kind = 'Symbol']").forEach((n) => n.toggleClass("untouched", on && !touched.has(n.id())));
   }
 
   setLayers(layers) { this.layers = { ...this.layers, ...layers }; this.applyVisibility(); }
@@ -298,9 +306,18 @@ export class GraphView {
     return null;
   }
 
-  fitVisible() {
-    const vis = this.cy.elements().filter((e) => e.style("display") !== "none");
-    if (vis.length) this.cy.fit(vis, 30);
+  /** Fit the visible elements into the part of the canvas no floating panel covers (insets in px: l, r, t, b). */
+  fitVisible(ins = { l: 30, r: 30, t: 30, b: 30 }) {
+    const { cy } = this;
+    const vis = cy.elements().filter((e) => e.style("display") !== "none");
+    if (!vis.length) return;
+    cy.resize();
+    const bb = vis.boundingBox(), W = cy.width(), H = cy.height();
+    const pad = 18, fw = Math.max(80, W - ins.l - ins.r - 2 * pad), fh = Math.max(80, H - ins.t - ins.b - 2 * pad);
+    const zoom = Math.min(fw / Math.max(1, bb.w), fh / Math.max(1, bb.h), 1.6);
+    const cx = (bb.x1 + bb.x2) / 2, cyy = (bb.y1 + bb.y2) / 2;
+    cy.zoom(zoom);
+    cy.pan({ x: ins.l + pad + fw / 2 - cx * zoom, y: ins.t + pad + fh / 2 - cyy * zoom });
   }
 
   select(key) {
