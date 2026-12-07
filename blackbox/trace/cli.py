@@ -38,6 +38,42 @@ def add_arguments(sub) -> None:
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_hazards)
 
+    p = sub.add_parser("fork", help="copy a run at event N into a new run (a counterfactual branch), with lineage in the graph")
+    p.add_argument("run")
+    p.add_argument("--at", type=int, required=True, help="events up to and including this seq are frozen history")
+    p.add_argument("--name", default=None)
+    p.add_argument("--store", default=DEFAULT_STORE)
+    p.set_defaults(fn=cmd_fork)
+
+    p = sub.add_parser("intervene", help="mark an event wrong, or override a field of its step, in a fork")
+    p.add_argument("fork")
+    p.add_argument("--event", required=True, help="event seq, or step:<id>")
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--mark-wrong", action="store_true")
+    g.add_argument("--set", dest="set_", metavar="FIELD=VALUE", help="override an argument of the step (JSON value)")
+    p.add_argument("--store", default=DEFAULT_STORE)
+    p.set_defaults(fn=cmd_intervene)
+
+    p = sub.add_parser("taint", help="mark the descendant cone of a fork's interventions and report tainted versus untouched")
+    p.add_argument("fork")
+    p.add_argument("--store", default=DEFAULT_STORE)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_taint)
+
+    p = sub.add_parser("replay", help="re-execute ONLY the tainted events of a fork, reusing recorded events for the rest")
+    p.add_argument("fork")
+    p.add_argument("--executor", choices=["recorded", "scripted", "live"], default="scripted")
+    p.add_argument("--name", default=None, help="name of the replayed run (default: <fork>-replay)")
+    p.add_argument("--store", default=DEFAULT_STORE)
+    p.set_defaults(fn=cmd_replay_fork)
+
+    p = sub.add_parser("diff", help="compare two runs: added, removed and changed events, divergent versions, test flips, share reused")
+    p.add_argument("run_a")
+    p.add_argument("run_b")
+    p.add_argument("--store", default=DEFAULT_STORE)
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_diff)
+
     p = sub.add_parser("counts", help="per-type node and edge counts of a run (the Phase 1 acceptance query)")
     p.add_argument("run")
     p.add_argument("--store", default=DEFAULT_STORE)
@@ -129,3 +165,134 @@ def cmd_hazards(args) -> int:
         conn.close()
     print(json.dumps(found, indent=2) if args.json else render.hazards(found))
     return 0 if not (found["stale_reads"] or found["loops"] or found["hallucinations"]) else 3
+
+
+def _writable(store):
+    from blackbox.store import StoreLocked, open_store
+    try:
+        return open_store(store)
+    except StoreLocked as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(5)
+
+
+def _tx(conn, fn):
+    conn.autocommit = False
+    try:
+        out = fn()
+        conn.commit()
+        return out
+    except BaseException:
+        conn.rollback()
+        raise
+    finally:
+        conn.autocommit = True
+
+
+def cmd_fork(args) -> int:
+    from blackbox.trace import fork
+
+    conn = _writable(args.store)
+    try:
+        name = args.name or f"{args.run}-fork-{args.at}"
+        print(json.dumps(_tx(conn, lambda: fork.fork_run(conn, args.run, name, args.at)), indent=2))
+    except (ValueError, LookupError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        conn.close()
+    return 0
+
+
+def cmd_intervene(args) -> int:
+    from blackbox.trace import fork
+
+    conn = _writable(args.store)
+    try:
+        fields = None
+        if args.set_:
+            key, _, value = args.set_.partition("=")
+            try:
+                fields = {key: json.loads(value)}
+            except json.JSONDecodeError:
+                fields = {key: value}
+        print(json.dumps(_tx(conn, lambda: fork.intervene(conn, args.fork, args.event, mark_wrong=args.mark_wrong, set_fields=fields)), indent=2))
+    except (ValueError, LookupError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        conn.close()
+    return 0
+
+
+def cmd_taint(args) -> int:
+    from blackbox.trace import fork
+
+    conn = _writable(args.store)
+    try:
+        res = _tx(conn, lambda: fork.taint(conn, args.fork))
+    except (ValueError, LookupError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        conn.close()
+    if args.json:
+        print(json.dumps(res, indent=2))
+    else:
+        print(f"TAINT  fork={res['run']}  interventions at: {', '.join(res['intervention_steps'])}")
+        print(f"  tainted {res['tainted_events']} of {res['total_events']} events ({100 * res['tainted_events'] / res['total_events']:.1f}%); "
+              f"{res['untouched_events']} untouched and reusable")
+        print("  by agent: " + ", ".join(f"{a} {n}" for a, n in res["by_agent"].items()))
+        print("  by kind : " + ", ".join(f"{k} {n}" for k, n in res["by_kind"].items()))
+    return 0
+
+
+def cmd_replay_fork(args) -> int:
+    from blackbox.trace import diff as tdiff
+    from blackbox.trace import replay as treplay
+    from blackbox.trace.engine import ReplayLeak
+    from blackbox.trace.scenarios import SCENARIOS
+
+    conn = _writable(args.store)
+    try:
+        meta = conn.execute("MATCH (r:Run {id: $r}) RETURN r.scenario AS sc, r.parent AS parent, r.at_seq AS at", {"r": args.fork}).single()
+        if meta is None:
+            print(f"error: no run {args.fork!r}", file=sys.stderr)
+            return 2
+        scenario = next(make() for make in SCENARIOS.values() if make().name == meta["sc"])
+        name = args.name or f"{args.fork}-replay"
+        try:
+            result = treplay.replay(conn, scenario, args.fork, args.executor)
+        except NotImplementedError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 4
+        except ReplayLeak as exc:
+            print(f"error: replay leak: {exc}", file=sys.stderr)
+            return 6
+        _tx(conn, lambda: treplay.commit_replay(conn, result, args.fork, name, meta["parent"], meta["at"]))
+        print(f"REPLAY  {args.fork} -> {name}  (executor: {args.executor})")
+        print(f"  re-executed {result.reexecuted_events} events, reused {result.reused_events} recorded events, inserted {result.inserted_events} new, "
+              f"{result.removed_events} recorded events no longer occur")
+        print(f"  -> {result.reexecuted_pct}% of the {result.recorded_total} recorded events were re-executed")
+        tr = [e for e in result.engine.events if e.kind == "test_run"]
+        if tr:
+            import json as _j
+            failed = _j.loads(tr[-1].payload)["failed"]
+            print(f"  final test run: {'ALL GREEN' if not failed else str(len(failed)) + ' failing'}")
+        print(f"  compare with: python -m blackbox diff {meta['parent']} {name}")
+    finally:
+        conn.close()
+    return 0
+
+
+def cmd_diff(args) -> int:
+    from blackbox.store import open_store
+    from blackbox.trace import diff as tdiff
+
+    conn = open_store(args.store, read_only=True)
+    try:
+        d = tdiff.diff(conn, args.run_a, args.run_b)
+    finally:
+        conn.close()
+    print(json.dumps(d, indent=2) if args.json else tdiff.render(d))
+    return 0

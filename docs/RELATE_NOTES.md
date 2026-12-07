@@ -58,6 +58,10 @@ An unbounded `-[:DERIVED_FROM*]->` on the same graph did not return within two m
 
 ## 4. Fork (store copy)
 
+- **Opening a store path again before closing the first connection can crash the process.** In Phase 3 a loop that re-opened `runs/gt.rl` without `close()` ended in `pyo3_runtime.PanicException: ... Python interpreter is not initialized` instead of the documented `storage locked` error. Always close connections (the code uses `try/finally`).
+- Phase 3 forks by **copying the run inside the store** (`fork_run`: 0.05 s for 150 events, 238 causal edges), because several runs live in one store and lineage is itself a graph edge. Copying a closed `.rl` file or `relate clone` also work, as measured below.
+
+
 - Copying a **closed** `.rl` file with the OS gives an independent store (the copy accepted a write; the original did not change).
 - `relate clone SRC DEST` works on a store **while another process holds it** (`SRC` a directory with a live writer: exit 0). It reads the LSN visible at open.
 - `relate clone --to-snapshot-format json` writes `graph.json`, `manifest.json` and `.relate/schema/schema.cypher`.

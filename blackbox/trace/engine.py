@@ -136,6 +136,7 @@ class Engine:
         self.reused_steps: list[str] = []
         self.inserted_steps: list[str] = []
         self.obs_kind: dict[str, Step] = {}   # steps inserted during replay (refresh reads)
+        self.stands_in: dict[str, str] = {}   # refresh step id -> the original step it replaces for its consumers
 
     # ------------------------------------------------------------------ file versions
     def head(self, path: str) -> VersionRec:
@@ -211,6 +212,7 @@ class Engine:
                     self.obs_kind[rid] = refresh
                     self.inserted_steps.append(rid)
                     self._do_read(refresh, True, inserted=True)
+                    self.stands_in[rid] = u
                 uses[i] = rid
         return Step(**{**step.__dict__, "uses": uses}) if uses != list(step.uses) else step
 
@@ -229,6 +231,10 @@ class Engine:
             if ev.payload_hash != rec["payload_hash"]:
                 raise ReplayLeak(f"{ev.ekey}: untainted event would produce a different payload")
 
+    def _inputs(self, step: Step) -> dict[str, Observed]:
+        """The observations a decision function sees, keyed by the original step ids it was written against."""
+        return {self.stands_in.get(u, u): self.obs[u] for u in step.uses}
+
     def _fn(self, step: Step) -> Callable:
         if step.id in self.wrong:
             if step.alt is None:
@@ -239,7 +245,7 @@ class Engine:
     # ------------------------------------------------------------------ step kinds
     def _do_think(self, step: Step, live: bool) -> None:
         parents = [(p, R_CONSUMES) for p in self.outs(step)]
-        text = self._fn(step)({u: self.obs[u] for u in step.uses}, step.args) if live else self._recorded(step)[0]["payload"]
+        text = self._fn(step)(self._inputs(step), step.args) if live else self._recorded(step)[0]["payload"]
         ev = self.emit(step, "msg", "message", "message", "ok", text, parents, env=canonical_json(step.args))
         if not live:
             self._check([ev], step)
@@ -267,7 +273,7 @@ class Engine:
         msg_parents = [(p, R_CONSUMES) for p in self.outs(step, ("think",))]
         data_parents = [(p, R_DATAFLOW) for p in self.outs(step, ("read", "test", "write"))]
         if live:
-            content = self._fn(step)({u: self.obs[u] for u in step.uses}, step.args)
+            content = self._fn(step)(self._inputs(step), step.args)
         else:
             content = [r for r in self._recorded(step) if r["sub"] == "effect"][0]["content"]
         prev = self.head(step.path) if step.path in self.files else None
