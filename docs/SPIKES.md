@@ -41,3 +41,11 @@ Static page + dedicated module worker importing `@relate/relate-wasm` 1.5.0, rep
 - **Transactions.** `conn.autocommit = False` + `commit()`/`rollback()` is used for every write tool; reads run with `autocommit=False` and are always rolled back, plus a keyword check and a write-counter check, so `read_cypher` cannot change the graph. A transaction sees its own writes.
 - **Live follow verified.** A `relate --read-only=live` process saw the gateway's writes on a directory store; a second `relate` writer got exit 5. The committed `.rl` is made by `relate clone` after the gateway closes the directory store.
 - **Working copy.** `demo` edits `runs/work/demo-target`, a git-ignored copy; `demo-target/` is the pristine, committed source (the earlier separate `demo-target.orig/` was dropped).
+## M3 findings
+- **`SEARCH` is an exact scan.** The Q4 plan is `NodeByLabelScan [(h:HistoricalIncident), SEARCH]`; Relate's docs say the vector index is metadata and top-k is an exact scan with a bounded heap. The README says "exact, not ANN".
+- **The deterministic embedding measures shared words, not meaning.** On the demo failures the rounding incidents score 0.66 to 0.91 (rebounded cosine) and unrelated ones about 0.46, so recall works for the demo, and the README says what it is. The link threshold for `SIMILAR_TO` is 0.6.
+- **Query-vector expressions.** `SEARCH ... FOR tf.stack_embedding` (a stored property of a matched node) works, which is what lets one statement go failure -> nearest incidents -> covered symbols.
+- **`WHERE` after `OPTIONAL MATCH`** that references a `SEARCH`-bound variable (`s.kind = h.symbol_kind`) works.
+- **Python/JS embedding parity** is exact (max abs difference 0) on 20 shared vectors, including accents, CJK, emoji and the Kelvin sign, and on 8 FNV-1a hashes.
+- **Export/replay** of the 139-node, 410-relationship recording into `:memory:` reproduces counts and a SHA-256 canonical checksum. Vector properties travel as `{"$vector": [...]}` and are rebuilt with `vector(list, 256, FLOAT32)`; replay re-creates the vector index so Q4 works on a replayed graph.
+- **`verify` can fail.** Five tampering tests (delete a step, drop the guard edge, mark a rejected edit modified, fail the last run, unmark a synthetic incident) each turn it red.

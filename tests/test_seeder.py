@@ -28,7 +28,7 @@ def test_seeded_store_counts(seeded):
     store, summary = seeded
     conn = open_store(store, read_only=True)
     counts = {r["l"]: r["c"] for r in rows(conn.execute("MATCH (n) RETURN labels(n)[0] AS l, count(n) AS c"))}
-    assert counts == {"File": 14, "Symbol": summary["symbols"], "TestCase": 40, "Meta": 1}
+    assert counts == {"File": 14, "Symbol": summary["symbols"], "TestCase": 40, "Meta": 1, "HistoricalIncident": 12}
     n_calls = rows(conn.execute("MATCH ()-[r:CALLS]->() RETURN count(r) AS c"))[0]["c"]
     assert n_calls == summary["calls"] > 40
     assert rows(conn.execute("MATCH (t:TestCase {outcome_at_seed:'failed'}) RETURN count(t) AS c"))[0]["c"] == 4

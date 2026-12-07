@@ -77,6 +77,73 @@ def cmd_replay(args) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 5
 
+def cmd_export(args) -> int:
+    from blackbox.export import export_graph_json
+    from blackbox.store import StoreLocked
+
+    out = Path(args.out) if args.out else Path(args.store).with_suffix(".graph.json")
+    try:
+        doc = export_graph_json(args.store, out)
+    except StoreLocked as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 5
+    c = doc["counts"]
+    print(f"wrote {out} ({c['nodes']} nodes, {c['relationships']} relationships, checksum {doc['checksum'][:12]}...)")
+    return 0
+
+
+def cmd_verify(args) -> int:
+    from blackbox.verify import run_verify
+
+    return run_verify(args.store)
+
+
+def _table(rows: list[dict], width: int = 60) -> str:
+    if not rows:
+        return "(no rows)"
+    cols = list(rows[0])
+    cells = [[_cell(r.get(c), width) for c in cols] for r in rows]
+    w = [max(len(c), *(len(row[i]) for row in cells)) for i, c in enumerate(cols)]
+    line = lambda vals: "  ".join(v.ljust(w[i]) for i, v in enumerate(vals))  # noqa: E731
+    return "\n".join([line(cols), line(["-" * x for x in w])] + [line(r) for r in cells])
+
+
+def _cell(value, width: int) -> str:
+    text = json.dumps(value, default=str) if isinstance(value, (list, dict)) else str(value)
+    return text if len(text) <= width else text[:width - 3] + "..."
+
+
+def cmd_query(args) -> int:
+    from blackbox import queries
+    from blackbox.store import StoreLocked, open_store
+
+    if args.list:
+        for key, p in queries.PRESETS.items():
+            print(f"{key:<4} {p['title']}\n     {p['about']}")
+        return 0
+    overrides = {}
+    for item in args.param or []:
+        k, _, v = item.partition("=")
+        overrides[k] = json.loads(v) if v[:1] in '[{"0123456789-tfn' else v
+    try:
+        conn = open_store(args.store, read_only=True)
+    except StoreLocked as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 5
+    try:
+        if args.name in queries.PRESETS:
+            params = queries.fill_params(conn, args.name, overrides)
+            statement = queries.PRESETS[args.name]["cypher"]
+        else:
+            params, statement = overrides, args.name
+        if args.show:
+            print(statement + "\n")
+        rows = [r.data() for r in conn.execute(statement, params).fetchall()]
+    finally:
+        conn.close()
+    print(json.dumps(rows, indent=2, default=str) if args.json else _table(rows))
+    return 0
+
 def cmd_doctor(args) -> int:
     import relate
 
@@ -134,6 +201,24 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))
     p.add_argument("--until", type=int, default=None, help="show only steps with seq <= N")
     p.set_defaults(fn=cmd_replay)
+
+    p = sub.add_parser("export", help="write a *.graph.json (the viewer's input) from a store")
+    p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))
+    p.add_argument("--out", default=None, help="default: next to the store, *.graph.json")
+    p.set_defaults(fn=cmd_export)
+
+    p = sub.add_parser("verify", help="assert facts about a recorded store; non-zero exit on failure")
+    p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))
+    p.set_defaults(fn=cmd_verify)
+
+    p = sub.add_parser("query", help="run a preset (Q1..Q5) or a read-only Cypher statement on a store")
+    p.add_argument("name", nargs="?", default="Q2", help="Q1, Q2, Q3, Q4, Q4t, Q5, or a Cypher statement")
+    p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))
+    p.add_argument("--param", action="append", metavar="NAME=VALUE", help="override a parameter (JSON value)")
+    p.add_argument("--show", action="store_true", help="print the Cypher before the result")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--list", action="store_true", help="list the presets")
+    p.set_defaults(fn=cmd_query)
 
     p = sub.add_parser("doctor", help="check the Relate install and whether a store is locked")
     p.add_argument("--store", default=None)

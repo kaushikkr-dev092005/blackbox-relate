@@ -13,7 +13,8 @@ import tempfile
 from pathlib import Path
 
 from blackbox import astgraph
-from blackbox.schema import SCHEMA_VERSION, ensure_schema
+from blackbox.incidents import seed_incidents
+from blackbox.schema import SCHEMA_VERSION, ensure_schema, ensure_vector_indexes
 from blackbox.store import open_store, scalar
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -75,6 +76,7 @@ def seed_store(target: Path | str, store_path: Path | str, package: str = "ledge
         if scalar(conn, "MATCH (n) RETURN count(n) AS c"):
             raise RuntimeError(f"store {store_path} is not empty; seed into a fresh store")
         ensure_schema(conn)
+        ensure_vector_indexes(conn)
         conn.autocommit = False
         files = [{"id": f, "path": f, "seq": 0} for f in graph.files]
         syms = [{"id": s.id, "qname": s.qname, "kind": s.kind, "signature": s.signature, "file": s.file,
@@ -106,10 +108,11 @@ def seed_store(target: Path | str, store_path: Path | str, package: str = "ledge
         for b in _batches(cover_rows):
             conn.execute("UNWIND $r AS r MATCH (t:TestCase {id: r.t}), (s:Symbol {id: r.s}) "
                          "CREATE (t)-[:COVERS {seq: 0}]->(s)", {"r": b})
+        n_incidents = seed_incidents(conn)
         summary = {
             "schema_version": SCHEMA_VERSION, "target": target.name, "package": package,
             "files": len(files), "symbols": len(syms), "calls": len(calls), "tests": len(testcases),
-            "covers": len(cover_rows), "external_calls": graph.external_calls,
+            "covers": len(cover_rows), "incidents": n_incidents, "external_calls": graph.external_calls,
             "unresolved_calls": graph.unresolved_calls,
             "call_resolution": astgraph.resolution_histogram(graph),
             "coverage_method": method if use_coverage else "none",
