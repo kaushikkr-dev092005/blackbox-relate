@@ -32,7 +32,8 @@ try {
   await page.waitForFunction(() => window.__blackbox && window.__blackbox.ready !== undefined, null, { timeout: 90000 });
   const state = await page.evaluate(() => ({ ready: window.__blackbox.ready, error: window.__blackbox.error }));
   assert.equal(state.ready, true, "viewer did not start: " + state.error);
-  assert.match(page.url(), /\/viewer\//, "root page should redirect to /viewer/");
+  // Repository layout: the root page redirects to /viewer/. Pages layout (SITE=1): the viewer is the site root.
+  if (process.env.SITE !== "1") assert.match(page.url(), /\/viewer\//, "root page should redirect to /viewer/");
   assert.match(await page.locator("#badge").innerText(), /139 nodes, 410 rels/);
   await page.locator('#tabs button[data-tab="query"]').click();
   await page.locator("#qSel").selectOption("Q2");

@@ -1,6 +1,8 @@
 """`python -m blackbox replay`: print the recorded timeline of a store."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from blackbox.store import open_store, rows
 
 
@@ -12,7 +14,7 @@ def print_timeline(store: str, up_to: int | None = None) -> int:
             "MATCH (a:Agent)-[:EXECUTED]->(s:Step) WHERE s.seq <= $t "
             "RETURN s.seq AS seq, a.id AS agent, s.action AS action, s.outcome AS outcome, s.summary AS summary "
             "ORDER BY seq", {"t": limit}))
-        print(f"{store}: {len(steps)} steps" + (f" (as of seq {up_to})" if up_to is not None else ""))
+        print(f"{Path(str(store)).name}: {len(steps)} steps" + (f" (as of seq {up_to})" if up_to is not None else ""))
         for s in steps:
             flag = "!!" if s["outcome"] in ("rejected", "refused") else "  "
             print(f"{flag}#{s['seq']:03d} {s['agent']:<12} {s['action']:<15} {s['outcome']:<9} {s['summary']}")
