@@ -18,7 +18,7 @@ const exe = candidates.find((p) => existsSync(p));
 if (!exe) { console.log("SKIP: no Chrome/Chromium found (set CHROME_PATH)"); process.exit(77); }
 
 const freePort = () => new Promise((res) => { const s = createServer().listen(0, () => { const p = s.address().port; s.close(() => res(p)); }); });
-const port = await freePort();
+const port = process.env.PORT ? Number(process.env.PORT) : await freePort();
 const server = spawn(process.env.PYTHON || "python", ["-m", "http.server", String(port), "--bind", "127.0.0.1"], { cwd: root, stdio: "ignore" });
 await new Promise((r) => setTimeout(r, 1500));
 const base = `http://127.0.0.1:${port}`;
