@@ -1,0 +1,14 @@
+{
+ "source": "stores/trace.rl",
+ "source_sha256": "8eb783c064c959b272be2d149a7a28e4daf87561a20124b9d52d3d7099225f21",
+ "native_sha256": {
+  "graph.json": "e4186eb5017961b0013519d4d9c642c32ae8bc7a72174bf88ed4d99d981c2dcb",
+  "manifest.json": "dd3c62ba6cf31ae0e80493861e6cb7fce3a78bca67d137b57868ec6708e6ed2c",
+  "schema.cypher": "61fba63dc8147e62470515bb83487b1824a8c2a8f6ca4119b34c5b11cec50cb3"
+ },
+ "plain": {
+  "counts": 1793,
+  "checksum": "83d6b4e96b1104589fd333cda4180a9976a3adfe26751354861f746d1f7ebe01"
+ },
+ "relate_wasm": "1.5.0"
+}

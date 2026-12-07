@@ -39,9 +39,15 @@ NO_OP_WRITES = """
 MATCH (w:Event {run: $run, kind: 'file_write'})-[:WROTE]->(v:FileVersion)-[:SUPERSEDES]->(o:FileVersion)
 WHERE v.content_hash = o.content_hash RETURN DISTINCT w.step AS step"""
 
-# test runs by the same agent on an identical tree, in order; the streak logic is applied in Python on this ordered list
-TEST_RUNS = """
-MATCH (e:Event {run: $run, kind: 'test_run'}) RETURN e.seq AS seq, e.agent AS agent, e.step AS step, e.payload AS payload ORDER BY seq"""
+# Redundant test runs: the same agent re-running the tests on a tree identical to an earlier run of theirs, at least MIN_STREAK
+# times in total. The first run of the group is the real one; the rest are redundant. Grouped by (agent, workspace digest), which
+# is recorded in each test_run's payload. A single confirmation re-run (two runs) stays below the threshold.
+REDUNDANT_TESTS = """
+MATCH (e:Event {run: $run, kind: 'test_run'})
+WITH e.agent AS agent, e.workspace AS tree, e
+WITH agent, tree, collect(e) AS runs WHERE size(runs) >= $min
+UNWIND runs[1..] AS r
+RETURN DISTINCT r.step AS step"""
 
 # reverted: the version this write produced was clobbered (see hazards.STALE_READS): another agent overwrote it from a stale read
 REVERTED_STEPS = """
@@ -52,26 +58,6 @@ EVENTS = """
 MATCH (e:Event {run: $run})
 RETURN e.seq AS seq, e.step AS step, e.agent AS agent, e.kind AS kind, e.name AS name, coalesce(e.duration_ms, 0.0) AS duration_ms,
        e.payload_bytes AS bytes ORDER BY seq"""
-
-
-def redundant_test_steps(runs: list[dict]) -> set[str]:
-    """Steps of test runs that repeat an identical tree inside a streak of at least MIN_STREAK identical runs (the first run of
-    the streak is the real one; the repeats are redundant). Computed from the ordered `test_run` events of each agent."""
-    import json
-    streaks: dict[str, list[list[dict]]] = {}
-    for r in runs:
-        r = {**r, "tree": json.loads(r["payload"])["workspace"]}
-        agent_streaks = streaks.setdefault(r["agent"], [])
-        if agent_streaks and agent_streaks[-1][-1]["tree"] == r["tree"]:
-            agent_streaks[-1].append(r)
-        else:
-            agent_streaks.append([r])
-    out: set[str] = set()
-    for agent_streaks in streaks.values():
-        for streak in agent_streaks:
-            if len(streak) >= MIN_STREAK:
-                out.update(r["step"] for r in streak[1:])
-    return out
 
 
 def _no_op_reason(step: str, writes: set[str], tests: set[str]) -> str:
@@ -92,7 +78,7 @@ def analyse(conn, run: str) -> dict:
     # A step is one action (a call, its effect and its result). It contributed if any of its events is in the cone.
     cone_steps = {e["step"] for e in events if e["seq"] in cone}
     noop_writes = {r["step"] for r in rows(NO_OP_WRITES)}
-    noop_tests = redundant_test_steps(rows(TEST_RUNS))
+    noop_tests = {r["step"] for r in rows(REDUNDANT_TESTS, {"run": run, "min": MIN_STREAK})}
     no_op = noop_writes | noop_tests
     no_op |= {s[:-2] + "_sum" for s in noop_tests if s.endswith("_t")}   # the agent's summary of a result that cannot have changed
     from blackbox.trace import hazards

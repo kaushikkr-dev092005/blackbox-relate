@@ -49,7 +49,7 @@ def fork_run(conn, parent: str, name: str, at_seq: int) -> dict:
         "MATCH (e:Event {run: $old}) CREATE (:Event {id: $new + substring(e.id, size($old)), run: $new, seq: e.seq, kind: e.kind, "
         "agent: e.agent, step: e.step, ekey: e.ekey, name: e.name, status: e.status, payload: e.payload, payload_hash: e.payload_hash, "
         "input_hash: e.input_hash, payload_bytes: e.payload_bytes, ts: e.ts, hash: e.hash, prev_hash: e.prev_hash, "
-        "duration_ms: e.duration_ms, attempt: e.attempt, call_hash: e.call_hash, tests: e.tests, "
+        "duration_ms: e.duration_ms, attempt: e.attempt, call_hash: e.call_hash, tests: e.tests, workspace: e.workspace, "
         "frozen: e.seq <= $at, tainted: false, reused: true})", {**p, "at": at_seq})
     conn.execute("MATCH (f:File {run: $old}) CREATE (:File {id: $new + substring(f.id, size($old)), path: f.path, run: $new})", p)
     conn.execute("MATCH (v:FileVersion {run: $old}) CREATE (:FileVersion {id: $new + substring(v.id, size($old)), run: $new, path: v.path, "
@@ -69,7 +69,30 @@ def fork_run(conn, parent: str, name: str, at_seq: int) -> dict:
         conn.execute(f"MATCH (a:{a_label})-[r:{rel}]->(b:{b_label}) WHERE {a_filter} AND {b_filter} "
                      f"MATCH (na:{a_label} {{id: {a_new}}}), (nb:{b_label} {{id: $new + substring(b.id, size($old))}}) "
                      f"CREATE (na)-[:{rel}{body}]->(nb)", p)
-    return {"fork": name, "parent": parent, "at_seq": at_seq, "events": src["events"], "frozen": at_seq}
+    head = rechain(conn, name)
+    conn.execute("MATCH (r:Run {id: $r}) SET r.head_hash = $h", {"r": name, "h": head})
+    return {"fork": name, "parent": parent, "at_seq": at_seq, "events": src["events"], "frozen": at_seq, "head_hash": head}
+
+
+def rechain(conn, run: str) -> str:
+    """Recompute the hash chain of `run` under its own id. The hash covers the run id, so a copied event cannot keep its parent's hash."""
+    from blackbox.trace.model import GENESIS, chain_hash
+    from blackbox.trace.verify import EVENTS
+
+    rules = {}
+    for r in conn.execute("MATCH (a:Event {run: $run})-[d:DERIVED_FROM]->(b:Event) RETURN a.seq AS a, b.seq AS b", {"run": run}).fetchall():
+        d = r.data()
+        rules.setdefault(d["a"], []).append(d["b"])
+    prev, updates = GENESIS, []
+    for r in (x.data() for x in conn.execute(EVENTS, {"run": run}).fetchall()):
+        core = {"run": run, "seq": r["seq"], "kind": r["kind"], "agent": r["agent"], "step": r["step"], "ekey": r["ekey"], "name": r["name"],
+                "status": r["status"], "payload_hash": r["payload_hash"], "parents": sorted(rules.get(r["seq"], [])),
+                "reads": sorted(v[len(run) + 1:] for v in r["reads"]), "wrote": r["wrote"][len(run) + 1:] if r["wrote"] else None}
+        h = chain_hash(core, prev)
+        updates.append({"s": r["seq"], "prev": prev, "h": h})
+        prev = h
+    conn.execute("UNWIND $u AS u MATCH (e:Event {run: $run, seq: u.s}) SET e.prev_hash = u.prev, e.hash = u.h", {"u": updates, "run": run})
+    return prev
 
 
 def intervene(conn, run: str, event: str, *, mark_wrong: bool = False, set_fields: dict | None = None) -> dict:

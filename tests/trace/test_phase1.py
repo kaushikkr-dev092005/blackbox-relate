@@ -119,9 +119,9 @@ def test_hash_chain_links_every_event_to_its_predecessor(engines):
 pytestmark_store = pytest.mark.skipif(not STORE.exists(), reason="run: python -m blackbox record --scenario planted && ... control")
 
 EXPECTED = {
-    "planted": {"nodes": {"Event": 150, "File": 12, "FileVersion": 22, "Run": 1, "Test": 42, "Agent": 3},
+    "planted": {"nodes": {"Event": 150, "File": 12, "FileVersion": 22, "Run": 1, "Test": 42, "Agent": 3, "Loop": 1},
                 "edges": {"NEXT": 149, "DERIVED_FROM": 238, "TRIGGERED": 460, "READ": 16, "WROTE": 11, "HAS_EVENT": 150,
-                          "PERFORMED": 150, "HAS_VERSION": 22, "SUPERSEDES": 10},
+                          "PERFORMED": 150, "HAS_VERSION": 22, "SUPERSEDES": 10, "STALE_READ": 1, "CLOBBERED": 1},
                 "derived_by_rule": {"call": 38, "consumes": 85, "dataflow": 12, "result": 49, "supersedes": 6, "version": 1, "workspace": 47}},
     "control": {"nodes": {"Event": 103, "File": 12, "FileVersion": 17, "Run": 1, "Test": 42, "Agent": 3},
                 "edges": {"NEXT": 102, "DERIVED_FROM": 154, "TRIGGERED": 250, "READ": 16, "WROTE": 6, "HAS_EVENT": 103,

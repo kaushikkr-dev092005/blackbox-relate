@@ -312,7 +312,7 @@ class Engine:
         status = "pass" if outcome.green else "fail"
         eff = self.emit(step, "effect", "test_run", "pytest", status,
                         canonical_json({"passed": len(outcome.passed), "failed": dict(sorted(outcome.failed.items())), "workspace": ws}),
-                        [(call.seq, R_CALL)] + workspace_parents, env=ws, tests=outcome.results(), duration_ms=dur)
+                        [(call.seq, R_CALL)] + workspace_parents, env=ws, tests=outcome.results(), duration_ms=dur, extra={"workspace": ws})
         res = self.emit(step, "result", "tool_result", "run_tests", status, outcome.payload(), [(eff.seq, R_RESULT)])
         evs, outs = [call, eff, res], [res.seq]
         if not outcome.green:

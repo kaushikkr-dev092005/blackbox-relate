@@ -111,7 +111,7 @@ def cmd_verify(args) -> int:
             reports = tv.verify_store(conn, args.run or None, pins)
             print(tv.render(reports))
             if args.pin:
-                print(f"pinned head hashes from {args.pin}: " + ("all match" if all(r.ok for r in reports) else "MISMATCH"))
+                print(f"pinned head hashes from {Path(args.pin).name}: " + ("all match" if all(r.ok for r in reports) else "MISMATCH"))
             return 0 if all(r.ok for r in reports) else 1
         if not is_guard:
             print(f"error: {args.store} contains neither a guard recording nor a trace", file=sys.stderr)

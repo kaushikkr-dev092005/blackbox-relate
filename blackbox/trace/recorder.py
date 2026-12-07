@@ -33,6 +33,8 @@ def event_rows(run: str, engine: Engine) -> tuple[list[dict], str]:
         }
         if ev.duration_ms is not None:
             row["duration_ms"] = ev.duration_ms
+        if ev.extra.get("workspace"):
+            row["workspace"] = ev.extra["workspace"]
         if ev.extra.get("attempt"):
             row["attempt"] = ev.extra["attempt"]
             row["call_hash"] = ev.extra["call_hash"]
@@ -59,7 +61,7 @@ def write_run(conn, engine: Engine, run: str, *, kind: str, description: str, pa
             "UNWIND $r AS r CREATE (:Event {id: r.id, run: r.run, seq: r.seq, kind: r.kind, agent: r.agent, step: r.step, ekey: r.ekey, "
             "name: r.name, status: r.status, payload: r.payload, payload_hash: r.payload_hash, input_hash: r.input_hash, "
             "payload_bytes: r.payload_bytes, ts: r.ts, hash: r.hash, prev_hash: r.prev_hash, duration_ms: r.duration_ms, "
-            "attempt: r.attempt, call_hash: r.call_hash, tests: r.tests})", {"r": b})
+            "attempt: r.attempt, call_hash: r.call_hash, tests: r.tests, workspace: r.workspace})", {"r": b})
     conn.execute("MATCH (r:Run {id: $run}), (e:Event {run: $run}) CREATE (r)-[:HAS_EVENT]->(e)", {"run": run})
     conn.execute("MATCH (e:Event {run: $run}) MATCH (a:Agent {id: $run + ':' + e.agent}) CREATE (a)-[:PERFORMED]->(e)", {"run": run})
     conn.execute("MATCH (a:Event {run: $run}), (b:Event {run: $run}) WHERE b.seq = a.seq + 1 CREATE (a)-[:NEXT]->(b)", {"run": run})

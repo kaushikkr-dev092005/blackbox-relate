@@ -88,12 +88,25 @@ def test_waste_never_reports_tokens_or_cost():
     assert "not recorded" in waste.render(s, waste.analyse(fixture(), "r"))
 
 
+def _test_run_graph(trees):
+    """One agent running the tests on the given workspace digests, in order: the streak rule is run as the real Cypher."""
+    conn = open_store(":memory:")
+    for i, tree in enumerate(trees, 1):
+        conn.execute("CREATE (:Event {id: $id, run: 'r', seq: $s, agent: 'a', step: $st, kind: 'test_run', workspace: $w})",
+                     {"id": f"r:{i}", "s": i, "st": f"a.t{i}", "w": tree})
+    return conn
+
+
 def test_a_single_confirmation_rerun_is_not_waste():
-    runs = [{"seq": 1, "agent": "a", "step": "a.t1", "payload": json.dumps({"workspace": "w"})},
-            {"seq": 2, "agent": "a", "step": "a.t_final", "payload": json.dumps({"workspace": "w"})}]
-    assert waste.redundant_test_steps(runs) == set()
-    runs += [{"seq": 3, "agent": "a", "step": "a.t3", "payload": json.dumps({"workspace": "w"})}]
-    assert waste.redundant_test_steps(runs) == {"a.t_final", "a.t3"}      # a streak of 3: the first run is real, the rest redundant
+    redundant = lambda trees: {r["step"] for r in (x.data() for x in _test_run_graph(trees).execute(
+        waste.REDUNDANT_TESTS, {"run": "r", "min": waste.MIN_STREAK}).fetchall())}  # noqa: E731
+    assert redundant(["w", "w"]) == set()                      # run, then one confirmation: not waste
+    assert redundant(["w", "w", "w"]) == {"a.t2", "a.t3"}      # a streak of three: the first run is real, the rest redundant
+    # the streak is "the same tree, at least three times", not "three in a row": a run on a different tree in between does not
+    # reset it, because the agent still re-ran an identical workspace. Stated as a rule in docs/QUERIES.md.
+    assert redundant(["w", "x", "w"]) == set()                 # only two runs on tree w, so below the threshold
+    assert redundant(["w", "x", "w", "w"]) == {"a.t3", "a.t4"}
+    assert redundant(["w", "w", "x", "w"]) == {"a.t2", "a.t4"}
 
 
 @needs_store
@@ -131,7 +144,9 @@ def test_the_committed_store_verifies_and_matches_its_pins():
     c = open_store(STORE, read_only=True)
     reports = verify.verify_store(c, pins=json.loads(PINS.read_text()))
     c.close()
-    assert [(r.run, r.ok, r.events) for r in reports] == [("control", True, 103), ("planted", True, 150)]
+    assert [(r.run, r.ok, r.events) for r in reports] == [
+        ("control", True, 103), ("fix-both", True, 150), ("fix-both-replay", True, 151), ("fix-hallucination", True, 150),
+        ("fix-hallucination-replay", True, 150), ("fix-race", True, 150), ("fix-race-replay", True, 153), ("planted", True, 150)]
     assert all(len(r.checks) == 2 for r in reports)
 
 
@@ -208,7 +223,7 @@ def cli(*args):
 @needs_store
 def test_verify_cli_exit_codes(tmp_path):
     ok = cli("verify", "--store", str(STORE), "--pin", str(PINS))
-    assert ok.returncode == 0 and "2/2 runs intact" in ok.stdout and "all match" in ok.stdout
+    assert ok.returncode == 0 and "8/8 runs intact" in ok.stdout and "all match" in ok.stdout
     bad = tmp_path / "bad.rl"
     shutil.copy(STORE, bad)
     c = open_store(bad)

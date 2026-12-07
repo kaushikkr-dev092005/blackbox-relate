@@ -18,7 +18,7 @@ def build(out: Path) -> Path:
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(ROOT / "viewer", out, ignore=shutil.ignore_patterns("test", "node_modules", "__pycache__"))
-    (out / "data").mkdir()
+    (out / "data").mkdir(exist_ok=True)  # viewer/data/ already holds the trace viewer data
     shutil.copy(ROOT / "stores" / "demo-flight.graph.json", out / "data" / "demo-flight.graph.json")
     index = out / "index.html"
     html = index.read_text(encoding="utf-8")
