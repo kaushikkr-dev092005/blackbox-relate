@@ -58,3 +58,12 @@ Static page + dedicated module worker importing `@relate/relate-wasm` 1.5.0, rep
 - **Not claimed.** Only Chrome was tested (Relate's docs also list only Chrome). A raw `.rl` cannot be opened in the browser (S5); the viewer reads the `graph.json` projection that `export` writes from the `.rl`.
 - **Direction in paths.** `BLOCKED_BY.path` is an ordered id list, not edge directions. The first version of the Guard panel printed "round_money calls convert", which is backwards; the viewer now reads the direction from the CALLS edges in the graph.
 - **Test flakiness found and fixed:** a browser check could read the previous query's result table; the test now clears the results area before each run (6 of 6 repeated runs pass).
+
+## M5 findings
+- **CI found a wrong claim.** `pyproject.toml` said Python >= 3.10, but the pinned `coverage 7.18.0` requires >= 3.11; the Ubuntu 3.10 job failed at `pip install`. The floor is now 3.11 and CI tests 3.11 and 3.12.
+- **Cross-platform.** GitHub Actions runs the full flow (target checks, `verify`, tests, a fresh `demo`) on Ubuntu, macOS and Windows, plus the viewer in Chrome on Ubuntu. A pinned, signature-verified Relate CLI is installed by `scripts/install_relate_ci.py` (SSH signature on `SHA256SUMS`, the signed version header, and the binary's SHA-256, as in Relate's CI guide).
+- **The clean-clone test found a real defect.** The README embedded the recording's checksum, which changes whenever `demo` regenerates the store (steps carry timestamps), so `pytest` failed after `demo`. The volatile hash is now masked in the generated README.
+- **`INC-001` reword result (measured, not tuned).** Rewritten as a different module and function with its own identifiers (a test enforces zero shared identifiers), it ranks 4th or 5th of 12 against the demo's failures, behind `INC-002` to `INC-004`, which reuse the demo's identifiers. The embedding is lexical; this is not evidence of semantic similarity, and the README says so.
+- **`pytest` printed the author's site-packages path** in a deprecation warning, so the MCP client was moved to `streamable_http_client`. `doctor` now abbreviates the home directory.
+- **Personal data.** A test scans every tracked text file and the binary `.rl` for local paths, home directories and e-mail addresses (demo fixtures use `example.com`).
+- **`demo-flight.relate`.** The artifact is `demo-flight.rl`; `.relate` is not a Relate extension (S1).

@@ -92,6 +92,8 @@ Add that command to any MCP-capable agent's server list. It exposes exactly `rea
 
 On Windows, after installing Relate, open a **new** terminal so `relate` is on `PATH`.
 
+The exact commands above were run in a fresh clone and fresh virtual environment; the raw transcript, including what it found and fixed, is in [`docs/CLEAN_CLONE.md`](docs/CLEAN_CLONE.md).
+
 ---
 
 ## Where the data lives
