@@ -32,5 +32,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # The artifact list is eventually consistent: deploy-pages sometimes asks for it before the upload is indexed
+      # ("Found 0 artifact(s)" although upload succeeded). A short pause removes the race.
+      - name: Let GitHub index the uploaded artifact
+        run: sleep 20
       - id: deployment
         uses: actions/deploy-pages@v4
