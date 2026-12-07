@@ -74,6 +74,13 @@ def add_arguments(sub) -> None:
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_diff)
 
+    p = sub.add_parser("waste", help="how much work did not contribute to the final outcome, per agent, from recorded fields only")
+    p.add_argument("run")
+    p.add_argument("--store", default=DEFAULT_STORE)
+    p.add_argument("--explain", action="store_true", help="list why each non-contributing event was excluded")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_waste)
+
     p = sub.add_parser("counts", help="per-type node and edge counts of a run (the Phase 1 acceptance query)")
     p.add_argument("run")
     p.add_argument("--store", default=DEFAULT_STORE)
@@ -295,4 +302,21 @@ def cmd_diff(args) -> int:
     finally:
         conn.close()
     print(json.dumps(d, indent=2) if args.json else tdiff.render(d))
+    return 0
+
+
+def cmd_waste(args) -> int:
+    from blackbox.store import open_store
+    from blackbox.trace import waste
+
+    conn = open_store(args.store, read_only=True)
+    try:
+        res = waste.analyse(conn, args.run)
+        summary = waste.summarise(res)
+    finally:
+        conn.close()
+    if args.json:
+        print(json.dumps({"summary": summary, "events": res["events"] if args.explain else None}, indent=2))
+    else:
+        print(waste.render(summary, res, explain=args.explain))
     return 0

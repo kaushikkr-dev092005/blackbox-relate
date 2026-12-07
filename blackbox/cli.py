@@ -93,6 +93,31 @@ def cmd_export(args) -> int:
 
 
 def cmd_verify(args) -> int:
+    """Guard recordings (Step nodes): the 12 recording checks. Trace stores (Event nodes): the hash chain of every run."""
+    from blackbox.store import StoreLocked, open_store
+
+    try:
+        conn = open_store(args.store, read_only=True)
+    except StoreLocked as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 5
+    try:
+        is_trace = conn.execute("MATCH (e:Event) RETURN count(e) AS n").single()["n"] > 0
+        is_guard = conn.execute("MATCH (s:Step) RETURN count(s) AS n").single()["n"] > 0
+        if is_trace:
+            from blackbox.trace import verify as tv
+
+            pins = tv.load_pins(args.pin) if args.pin else {}
+            reports = tv.verify_store(conn, args.run or None, pins)
+            print(tv.render(reports))
+            if args.pin:
+                print(f"pinned head hashes from {args.pin}: " + ("all match" if all(r.ok for r in reports) else "MISMATCH"))
+            return 0 if all(r.ok for r in reports) else 1
+        if not is_guard:
+            print(f"error: {args.store} contains neither a guard recording nor a trace", file=sys.stderr)
+            return 2
+    finally:
+        conn.close()
     from blackbox.verify import run_verify
 
     return run_verify(args.store)
@@ -215,8 +240,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default=None, help="default: next to the store, *.graph.json")
     p.set_defaults(fn=cmd_export)
 
-    p = sub.add_parser("verify", help="assert facts about a recorded store; non-zero exit on failure")
+    p = sub.add_parser("verify", help="verify a store: the guard recording's checks, or a trace store's hash chains; non-zero exit on failure")
     p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))
+    p.add_argument("--run", action="append", help="(trace store) only this run; repeatable")
+    p.add_argument("--pin", default=None, help="(trace store) JSON file of {run: expected head hash}; a mismatch means the chain was rewritten")
     p.set_defaults(fn=cmd_verify)
 
     p = sub.add_parser("query", help="run a preset (Q1..Q5) or a read-only Cypher statement on a store")

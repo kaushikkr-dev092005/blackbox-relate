@@ -34,15 +34,11 @@ def run(stage: str, cmd: list[str], cwd: Path, env: dict | None = None) -> None:
 def stages(py: str, cwd: Path, full: bool) -> None:
     run("demo target meets its acceptance criteria", [py, "scripts/verify_target.py"], cwd)
     run("verify the guard recording (12 checks)", [py, "-m", "blackbox", "verify", "--store", "stores/demo-flight.rl"], cwd)
-    run("verify the causal trace store (hash chain, counts, planted failures)", [py, "-m", "blackbox", "verify", "--store", "stores/trace.rl"], cwd) \
-        if _has_trace_verify(cwd) else None
+    run("verify the causal trace store: hash chain of every run, pinned head hashes", [py, "-m", "blackbox", "verify", "--store", "stores/trace.rl",
+                                                                                     "--pin", "stores/trace.pins.json"], cwd)
     run("test suite", [py, "-m", "pytest", "-q"], cwd)
     if full:
         run("run the three-agent guard demo from scratch", [py, "-m", "blackbox", "demo"], cwd)
-
-
-def _has_trace_verify(cwd: Path) -> bool:
-    return (cwd / "blackbox" / "trace" / "verify.py").exists()
 
 
 def main() -> int:
