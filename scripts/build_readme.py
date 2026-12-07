@@ -1,7 +1,7 @@
 """Generate README.md from docs/README.md.in, pasting in real output so the README cannot drift from the code.
 
 Substituted at build time: every Cypher statement (from blackbox.queries.PRESETS), the output of
-`python -m blackbox replay` and `python -m blackbox verify` on the committed recording, and the store size.
+`python -m blackbox timeline` and `python -m blackbox verify` on the committed recording, and the store size.
 Run: python scripts/build_readme.py          (tests/test_docs.py fails if README.md is stale)
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from blackbox.queries import PRESETS  # noqa: E402
-from blackbox.replay import print_timeline  # noqa: E402
+from blackbox.timeline import print_timeline  # noqa: E402
 from blackbox.verify import run_verify  # noqa: E402
 
 FLIGHT = ROOT / "stores" / "demo-flight.rl"

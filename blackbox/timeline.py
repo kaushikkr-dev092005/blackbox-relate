@@ -1,4 +1,4 @@
-"""`python -m blackbox replay`: print the recorded timeline of a store."""
+"""`python -m blackbox timeline`: print the recorded timeline of a guard recording."""
 from __future__ import annotations
 
 from pathlib import Path

@@ -62,7 +62,7 @@ pip install -e .
 **First result, in about a second** (needs only step 2; it reads the committed recording):
 
 ```bash
-python -m blackbox replay        # the recorded timeline, including the guard rejection and its graph path
+python -m blackbox timeline      # the recorded timeline, including the guard rejection and its graph path
 python -m blackbox verify        # 12 assertions about the recording; exits non-zero on any failure
 python -m blackbox query Q2 --show   # the flagship cross-agent query, with its Cypher
 ```
@@ -125,7 +125,7 @@ A small invoicing library, [`demo-target/`](demo-target) (14 modules, 40 tests),
 
 The guard, in `propose_edit`: reject if the symbol was modified after the proposer's `base_seq` (`STALE_BASE`); otherwise collect the symbols within 3 call hops and every active invariant protecting any of them; select the invariant tests plus the tests that cover the symbol; apply the edit to a scratch copy and run only those tests; if an invariant test fails, reject with the explanation and the graph path; otherwise apply the edit for real. Rejections are graph data, not log lines.
 
-`replay` output of the committed recording:
+`timeline` output of the committed recording:
 
 ```text
 demo-flight.rl: 10 steps

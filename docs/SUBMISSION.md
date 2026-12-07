@@ -44,7 +44,7 @@ The repository was built by an AI coding agent, **Kiro running Claude**, from a 
 
 ## How to try it
 - No install: open the live viewer; press **Guard moment**, pick a failure under **Causal chain**, or run Q2 under **Query**.
-- Python 3.11+: `pip install -e .`, then `python -m blackbox replay` and `python -m blackbox verify` read the committed recording in about a second.
+- Python 3.11+: `pip install -e .`, then `python -m blackbox timeline` and `python -m blackbox verify` read the committed recording in about a second.
 - Whole run from scratch (also needs the Relate CLI): `python -m blackbox demo` (about 15 seconds).
 - Viewer locally: `python -m http.server 8000` in the repository root.
 Full steps, troubleshooting and the exit-code-5 explanation are in the README.

@@ -36,12 +36,8 @@ jobs:
         run: python scripts/install_relate_ci.py --version 1.5.0
       - name: Environment
         run: python -m blackbox doctor
-      - name: The demo target meets its acceptance criteria
-        run: python scripts/verify_target.py
-      - name: Verify the committed recording
-        run: python -m blackbox verify
-      - name: Test suite
-        run: python -m pytest -q
+      - name: The reproducibility gate (target criteria, recordings, full test suite)
+        run: python scripts/verify_all.py --here
       - name: Run the three-agent demo from scratch (seed, gateway, 3 processes, clone to .rl, export, verify)
         run: python -m blackbox demo
 

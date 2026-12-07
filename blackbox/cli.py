@@ -67,8 +67,8 @@ def cmd_demo(args) -> int:
     return run_demo(Path(args.target), Path(args.pristine), Path(args.live), Path(args.out))
 
 
-def cmd_replay(args) -> int:
-    from blackbox.replay import print_timeline
+def cmd_timeline(args) -> int:
+    from blackbox.timeline import print_timeline
     from blackbox.store import StoreLocked
 
     try:
@@ -205,10 +205,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))
     p.set_defaults(fn=cmd_demo)
 
-    p = sub.add_parser("replay", help="print the recorded timeline of a store (no processes, no keys)")
+    p = sub.add_parser("timeline", help="print the recorded timeline of a guard recording (no processes, no keys)")
     p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))
     p.add_argument("--until", type=int, default=None, help="show only steps with seq <= N")
-    p.set_defaults(fn=cmd_replay)
+    p.set_defaults(fn=cmd_timeline)
 
     p = sub.add_parser("export", help="write a *.graph.json (the viewer's input) from a store")
     p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))
@@ -236,6 +236,10 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("doctor", help="check the Relate install and whether a store is locked")
     p.add_argument("--store", default=None)
     p.set_defaults(fn=cmd_doctor)
+
+    from blackbox.trace import cli as trace_cli
+
+    trace_cli.add_arguments(sub)
 
     args = parser.parse_args(argv)
     return args.fn(args)
