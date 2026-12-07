@@ -113,3 +113,11 @@ These are exactly the three files that `relate clone --to-snapshot-format json` 
 3. Event hashes are computed in Python; the chain is verified in Python and by a Cypher check that every event's `prev_hash` equals the previous event's `hash`.
 4. File contents live on `FileVersion.content` so any workspace can be reconstructed from the graph.
 5. The viewer tries to open the committed store natively via OPFS slots, and falls back to JSON replay; the UI states which one is in use.
+
+## 9. Found while building the viewers
+
+- **A `WITH` chain through an empty aggregate returns no rows.** `MATCH ... WITH collect(x) AS a` yields one row even when nothing matched, but a later stage that has grouping keys and matches nothing yields none, and every stage after it is skipped. Compute a stored class once and aggregate it, or run separate statements.
+- **`SEARCH` is an exact scan** over the indexed vectors; the `EXPLAIN` plan says so ([QUERY_PLANS.md](QUERY_PLANS.md)). Fine at this size; do not read it as an approximate index.
+- **`relate clone --to-snapshot-format json`** writes `graph.json`, `manifest.json` and `.relate/schema/schema.cypher`. Written into the slots of an OPFS store and opened with `RelateDb.open("opfs://name")`, they give the browser the real store, in about 280 ms for 1,793 nodes and 9,227 relationships versus about 600 ms to replay the same graph with `UNWIND`. The WAL slot must hold the 8-byte header `MDBWAL01` (zero bytes fails with "truncated WAL magic"). Version-pinned to 1.5.0.
+- **Re-opening a store path in the same process without closing the first connection** can abort the interpreter (`PanicException ... interpreter is not initialized`). Always close.
+- **Bolt.** `relate serve --bolt` works with the `neo4j` Python driver 6.4.1. The Neo4j Browser web UI and `relate pull` / `push` were not tried (no Neo4j instance here).

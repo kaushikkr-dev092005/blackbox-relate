@@ -2,7 +2,7 @@
 import re
 from pathlib import Path
 
-from blackbox.trace import blame, hazards
+from blackbox.trace import blame, diff, fork, hazards, questions, waste
 
 DOC = (Path(__file__).resolve().parents[2] / "docs" / "QUERIES.md").read_text(encoding="utf-8")
 
@@ -28,3 +28,18 @@ def test_cone_queries_in_the_cookbook_use_shortest_not_unbounded_paths():
     assert "SHORTEST 1 (t:Event {id: $id})<-[:DERIVED_FROM]-+(d:Event)" in norm(DOC)
     assert "SHORTEST 1 (t:Event {id: $id})-[:DERIVED_FROM]->+(a:Event)" in norm(blame.ANCESTORS)
     assert "-[:DERIVED_FROM*]->" not in norm(blame.ANCESTORS + blame.DESCENDANTS + blame.PATH_TO)
+
+def test_waste_fork_diff_and_question_statements_in_the_cookbook_are_the_code_that_runs():
+    doc = norm(DOC)
+    for name, code in {
+        "waste.FINAL_WRITERS": waste.FINAL_WRITERS, "waste.CONTRIBUTING": waste.CONTRIBUTING, "waste.NO_OP_WRITES": waste.NO_OP_WRITES,
+        "waste.REDUNDANT_TESTS": waste.REDUNDANT_TESTS, "waste.REVERTED_STEPS": waste.REVERTED_STEPS, "fork.TAINT_CONE": fork.TAINT_CONE,
+        "diff.ALIGN": diff.ALIGN, "diff.ADDED": diff.ADDED, "diff.TEST_FLIPS": diff.TEST_FLIPS, "questions.WHO_BROKE_THE_BUILD": questions.WHO_BROKE_THE_BUILD,
+    }.items():
+        assert norm(code) in doc, f"{name} in docs/QUERIES.md differs from the code"
+
+
+def test_the_redundant_test_rule_is_documented_the_way_the_query_implements_it():
+    doc = norm(DOC)
+    assert "the same agent, the same workspace tree, at least three times in total, not necessarily consecutive" in doc
+    assert waste.MIN_STREAK == 3

@@ -1,62 +1,67 @@
 # Devpost submission: ready to paste
 
-Fields are in the order Devpost asks for them. Items marked **TODO (M6)** cannot be filled in until the video exists.
+Fields are in the order Devpost asks for them. Anything marked **TODO** cannot be done from the repository and needs the author.
 
 ## Title
 Blackbox.relate
 
 ## Tagline (short description)
-A flight recorder and causal time-machine for multi-agent coding runs: every inspection, hypothesis, edit, test run and guard rejection is one Relate graph, and the whole run is a single `.rl` file you can query, audit and replay in a browser.
+A flight recorder and causal time machine for multi-agent coding runs: a graph-backed guard stops a regression before it lands, and a causal event graph explains the run afterwards (blame, stale reads, waste, counterfactual replay), all as Cypher over a Relate store you can open in your browser.
 
 ## Links
 - Source code (public, topics `relate` and `relate-neo4j-hackathon`): https://github.com/kaushikkr-dev092005/blackbox-relate
-- Live viewer (Relate WASM in the browser, no install): https://kaushikkr-dev092005.github.io/blackbox-relate/
-- Demo video (at most 2 minutes, viewable without login): **TODO (M6)**
-- Committed Relate store: `stores/demo-flight.rl` (single file), with `stores/demo-flight.graph.json`, its browser projection.
+- Live guard demo (Relate WASM in the browser, no install): https://kaushikkr-dev092005.github.io/blackbox-relate/
+- Live causal event graph (opens the committed Relate store itself): https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html
+- Demo video (at most 2 minutes, viewable without login): **TODO: record it by following `docs/DEMO_SCRIPT.md`, upload it, and paste the link here and at the top of the README.**
+- Committed Relate stores: `stores/trace.rl` (act 2, 8 runs) and `stores/demo-flight.rl` (act 1), single-file stores.
 
 ## Inspiration / the problem
-People who run several coding agents in parallel get flat logs, silent overwrites, and no answer to "why did this change break that module?" A fix in a shared helper can quietly break a rule in another module, and nobody can say who changed what, who was protecting what, or which test saw it first.
+People who run several coding agents in parallel get flat logs and silent overwrites. Two questions have no good answer: *"will this edit break something far away?"* before it lands, and *"who broke the build, what depended on it, what was wasted, and what if the agent had not made that mistake?"* afterwards.
 
 ## What it does
-Three agents attack a deliberately broken invoicing library at the same time. Everything they inspect, hypothesise, edit, run and get rejected for is written into one Relate graph. A **guard backed by that graph** computes the blast radius of a proposed edit, picks the tests covering the symbols near any locked invariant, runs them on a scratch copy, and rejects the edit if a locked test fails, recording the call path that explains why. The patcher then takes the right fix at the call site, the guard accepts it, and the verifier goes green. A second guard, `STALE_BASE`, rejects an edit made against an out-of-date view. The run ends as one `.rl` file and a static viewer with a time-machine slider.
+**Act 1, prevent.** Three agents fix a deliberately broken invoicing library. A guard backed by the Relate graph computes the blast radius of a proposed edit, runs only the affected tests on a scratch copy, and rejects the obvious but harmful fix with the call path that explains why. **Act 2, explain.** A recorded multi-agent run becomes an event graph with `DERIVED_FROM` causal edges. On it: blame (ranked root-cause candidates with evidence), hazard detectors (stale read, clobbered write, doom loop, invented API), fork and *incremental* replay that re-executes only the affected 12% to 55% of events and diffs the result, a waste score from recorded fields, and a SHA-256 hash chain with pinned heads. Two static viewers answer every view with Cypher in the browser; "Ask the graph" shows the exact statement beside each result.
 
 ## What connects to what (why a graph)
-`TestCase -COVERS-> Symbol -CALLS-> Symbol`, `Agent -EXECUTED-> Step -PROPOSED / MODIFIED / INSPECTED-> Symbol`, `Invariant -PROTECTS-> Symbol`, `Step -BLOCKED_BY {hops, path}-> Invariant`, `RootCause -EXPLAINS-> TestFailure`, `TestFailure -SIMILAR_TO-> HistoricalIncident` (synthetic). Vector search finds similar error text; it cannot answer *"which symbols modified by agent A in the last N steps sit within 3 call hops of failing test T and fall inside an invariant locked by agent B?"* Relate answers that in one local statement (Q2), and the guard uses the same traversal before an edit lands.
+`Event -DERIVED_FROM {rule}-> Event` is the causal edge; `Event -READ / WROTE-> FileVersion -SUPERSEDES-> FileVersion` makes "this agent read a version that was already replaced" a pure graph question; `TestCase -COVERS-> Symbol -CALLS-> Symbol` and `Invariant -PROTECTS-> Symbol` drive the guard. Vector search cannot compute a transitive closure of dependence or a path with agent provenance; Relate does it in one statement.
 
 ## How we built it
-- A single-writer **gateway** embeds Relate (Python). Agents are separate OS processes that call it over MCP (streamable HTTP, bearer token). Each write is one explicit transaction with a global `seq`.
-- The code graph comes from Python's `ast` and **real per-test coverage** (coverage.py contexts).
-- The live run uses a directory store (so `relate --read-only=live` can follow it); `relate clone` turns it into the committed `.rl`.
-- The viewer is native ES modules with **Relate WASM in a dedicated worker** replaying the graph JSON, and Cytoscape for drawing. Every view is a Cypher query in the browser. No bundler, no CDN, no npm.
-- `python -m blackbox verify` asserts 12 facts about the recording, including that export then replay into `:memory:` reproduces the graph's counts and SHA-256 checksum.
+- **One engine records and replays.** Scripted agents execute real file operations and real `pytest`; replay re-runs only tainted events, and an untainted event whose inputs changed raises `ReplayLeak` (a missing edge), so replay doubles as a completeness test of the graph.
+- Everything analytic is Cypher: cones with `SHORTEST 1` (an unbounded `*` did not finish: 11,387 paths within 14 hops), hazard detectors, taint, diff and waste. The text shown in the browser is imported from the Python modules the tests run.
+- The guard demo uses a single-writer gateway (Relate allows one writer per store) that three agent processes call over MCP.
+- The browser opens the committed store by writing Relate's JSON snapshot into the slots of an OPFS store (found by decoding the catalog) and calling `RelateDb.open`; a labelled JSON replay is the fallback.
+- Reproducibility gate `scripts/verify_all.py`: fresh clone, venv, install, guard demo, tests, hash chains and pins; CI on Linux, macOS and Windows plus two browser suites in real Chrome.
 
 ## Relate capabilities used
-Embedded Python (`relate-db`) with explicit transactions; single-file `.rl` store; directory store with `--read-only=live`; `relate clone`; read-only opens; MCP read-only auditor (`relate serve --read-only --mcp stdio`); quantified path patterns and `ANY SHORTEST`; `CREATE VECTOR INDEX` with `SEARCH ... WHERE ... LIMIT ... SCORE AS` plus a traversal in the same statement; unique constraints; `EXPLAIN` (plans in `docs/QUERY_PLANS.md`); Relate WASM in a dedicated worker with an OPFS store and in-memory fallback; the Relate agent skill and `relate agent-context` as the syntax reference during the build. Not used: `pull`/`push`, `git-to-graph`/`fs-to-graph`, extensions, full-text indexes.
+Embedded Python (`relate-db`) with explicit transactions; single-file `.rl` stores; directory store with `--read-only=live`; `relate clone` (including `--to-snapshot-format json`); read-only opens; `SHORTEST`, quantified path patterns and `EXISTS` subqueries; `CREATE VECTOR INDEX` with `SEARCH` plus a traversal in one statement; unique constraints; `EXPLAIN`; MCP read-only serving (`relate serve --read-only --mcp stdio`); Bolt serving verified with the `neo4j` Python driver; Relate WASM in a dedicated worker, native store loaded via OPFS, in-memory fallback. **Not used or not tried:** `relate pull` / `push`, the Neo4j Browser UI, `git-to-graph` / `fs-to-graph`, extensions, full-text indexes.
 
 ## Third-party tools and libraries
-Relate CLI and `relate-db` 1.5.0 (Apache-2.0); `@relate/relate-wasm` 1.5.0 (Apache-2.0, vendored); Cytoscape.js 3.35.0 (MIT, vendored); `mcp` 1.30.0 (MIT) with uvicorn, starlette, pydantic and anyio; `coverage` 7.18.0 (Apache-2.0); `pytest` 9.1.1 (MIT). Development only: `playwright-core` 1.49.1 (Apache-2.0), Pillow. Hashes and upstream URLs of vendored files: `viewer/vendor/VENDOR.md`. No code was copied from other projects.
+Relate CLI and `relate-db` 1.5.0 (Apache-2.0); `@relate/relate-wasm` 1.5.0 (Apache-2.0, vendored); Cytoscape.js 3.35.0 (MIT, vendored); Inter and JetBrains Mono (SIL OFL, vendored); `mcp` 1.30.0 (MIT); `coverage` 7.18.0; `pytest` 9.1.1. Development only: `playwright-core` 1.49.1, Pillow. Hashes and upstream URLs: `viewer/vendor/VENDOR.md`. No code was copied from other projects.
 
 ## AI tools used
-The repository was built by an AI coding agent, **Kiro running Claude**, from a written brief and short human approvals (`docs/AI_USE.md`, `docs/PROMPTS.md`). The product itself uses no AI at runtime: no model calls, no API key.
+Built by an AI coding agent, **Kiro running Claude**, from written briefs and the author's approvals (`docs/AI_USE.md`, `docs/PROMPTS.md`). The product uses no AI at runtime: no model calls, no API key.
 
 ## API keys and cost
-**None needed.** No LLM or paid service is used, so there is no provider, model or key to configure.
+**None needed.** No LLM or paid service is used.
 
 ## How to try it
-- No install: open the live viewer; press **Guard moment**, pick a failure under **Causal chain**, or run Q2 under **Query**.
-- Python 3.11+: `pip install -e .`, then `python -m blackbox timeline` and `python -m blackbox verify` read the committed recording in about a second.
-- Whole run from scratch (also needs the Relate CLI): `python -m blackbox demo` (about 15 seconds).
-- Viewer locally: `python -m http.server 8000` in the repository root.
-Full steps, troubleshooting and the exit-code-5 explanation are in the README.
+- No install: open the two live links above. In the guard demo press **G** (Guard Moment); in the causal graph open **Ask**, pick **Who broke the build?** and press **Run Cypher in this tab**.
+- Python 3.11+: `pip install -e .`, then `python -m blackbox verify --store stores/trace.rl --pin stores/trace.pins.json` and `python -m blackbox blame planted`.
+- Everything from a fresh clone: `python scripts/verify_all.py` (needs the Relate CLI for the guard demo).
 
 ## Honest limitations (also in the README)
-Agents are scripted deterministic policies, not language models; one gateway process is the only writer; `STALE_BASE` is tested but not in the live demo; the 12 historical incidents are synthetic, and the hashing embedding is lexical (the reworded `INC-001`, which shares no identifiers with the demo, ranks 4th or 5th of 12, so the data does not demonstrate semantic similarity); small, Python-only target with best-effort call resolution (13 calls unresolved and counted); only Chrome was tested in the browser, and a raw `.rl` cannot be opened there (the viewer replays the JSON projection).
+The agents are scripted deterministic policies, not language models; causality is inferred from recorded data flow, not proven (the `consumes` and `dataflow` edges are declared by each scripted step); blame returns ranked candidates, not a verdict; tokens and cost are not recorded; `replay --executor live` is deliberately unimplemented; the hash chain is tamper-evident, not tamper-proof (a consistent rewrite is only caught by the pinned heads); one writer process; the 12 historical incidents are synthetic and the embedding is lexical; small Python-only target; only Chrome was tested; `relate pull` / `push` and the Neo4j Browser UI were not tried; the optional MCP tool pack was cut.
 
 ## Challenges
-Relate allows one writer per store, so the coordination design had to be a single gateway. A raw `.rl` cannot be loaded in the browser, so the graph travels as JSON and is proven equal by checksum. Hop counts in a path that continues into an invariant include that extra hop, which the guard's query had to account for.
+An unbounded path pattern exploded, so cones use shortest-path reachability. Declared data flow made the first stale-read rule false-positive on the control run, so it was tightened to same-file, same-agent. A raw `.rl` cannot be loaded in a browser, so the store travels as Relate's own snapshot and is verified by counts after loading. GitHub Pages caches every asset for ten minutes and showed a half-updated site, so asset URLs are now stamped with a content hash.
 
 ## What's next
-An LLM-driven policy attached to the same gateway; a real embedding model for the incident memory; more languages for the structure extraction; a pull-request comment generated from a recording; packaging the seeder as a Relate extension.
+An LLM-driven policy on the same gateway (real context-window edges instead of declared ones); a real embedding model for incident recall; the MCP tool pack (`who_touched`, `have_we_tried`, `claim_file`); more languages for the structure extraction.
 
 ## Built with
 Python, Relate (embedded, CLI and WASM), MCP, coverage.py, pytest, Cytoscape.js, JavaScript (native modules), GitHub Actions and Pages.
+
+## Before submitting (author checklist)
+1. Record and upload the video (`docs/DEMO_SCRIPT.md`); paste the link above and at the top of `README.md`.
+2. Confirm the repository is public and has the topics `relate` and `relate-neo4j-hackathon` (it does at the time of writing).
+3. Open both live links in a private window, hard-refresh once, and press **G** / **Run Cypher in this tab**.
+4. Paste this file's sections into the Devpost form.

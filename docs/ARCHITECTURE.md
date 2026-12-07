@@ -71,7 +71,7 @@ A deterministic, zero-key feature-hashing embedding (`blackbox/embedding.py`): l
 
 `export` reads every node and relationship into `blackbox-graph/1` JSON (vectors as `{"$vector": [...]}`, endpoints as `[label, id]`) with a SHA-256 canonical checksum. `replay_graph_json` rebuilds it into any Relate store with batched `UNWIND` statements (labels and relationship types cannot be parameters, so statements are generated per label and per type). `verify` proves export then replay into `:memory:` reproduces counts and checksum.
 
-A raw `.rl` cannot be loaded in the browser (spike S5), so the viewer replays this JSON projection. Relate WASM lives only in a dedicated module worker (`viewer/worker.js`); the page talks to it by message passing. The worker tries a durable OPFS store and falls back to memory, and says which in the UI badge.
+A raw `.rl` cannot be loaded in the browser (spike S5), so the guard viewer replays this JSON projection (the causal viewer opens the store through Relate's snapshot codec, see Act 2). Relate WASM lives only in a dedicated module worker (`viewer/worker.js`); the page talks to it by message passing. The worker tries a durable OPFS store and falls back to memory, and says which in the UI badge.
 
 Every view of the viewer is a Cypher query in that worker: the slider computes `seq <= t` node and edge sets, edit/rejection/protection markers are three more queries, the guard moment, causal chain and query bar run the same Q1 to Q5 text that Python tests (`viewer/queries.json` is generated from `blackbox/queries.py` and a test checks it is current).
 
@@ -90,3 +90,18 @@ Three scripted policies, each a separate OS process, started together by `demo`.
 | `blackbox/export.py`, `verify.py`, `replay.py` | export/replay, assertions, timeline |
 | `blackbox/agents/` | the policies and their registry |
 | `viewer/` | static viewer |
+
+## Act 2: the causal event graph (`blackbox/trace/`)
+
+Act 1 (above) prevents a regression while agents run. Act 2 explains a run afterwards. It has its own schema ([SCHEMA.md](SCHEMA.md)) and its own store, `stores/trace.rl`, holding several runs (every id is prefixed with its run id).
+
+- **One engine records and replays** (`engine.py`). Recording executes every scripted step for real (file operations, `pytest`) and writes events with `DERIVED_FROM` edges whose `rule` says why they exist ([CAUSALITY.md](CAUSALITY.md)). Replay executes only the tainted steps and reuses recorded events keyed by input hash; an untainted event whose inputs changed raises `ReplayLeak`, which means the graph missed an edge. Replay is therefore a completeness test of the graph.
+- **Everything analytic is Cypher** over that store: cones with `SHORTEST 1` (an unbounded `*` enumerates paths and does not finish; [RELATE_NOTES.md](RELATE_NOTES.md) 1a), hazard detectors, taint, diff, waste ([QUERIES.md](QUERIES.md)). Python orchestrates and prints.
+- **Integrity.** Each event's `hash = sha256(canonical_json(core fields) || prev_hash)`. `verify` finds the first broken event. Run heads are pinned in `stores/trace.pins.json`. Tamper-evident, not tamper-proof ([SCHEMA.md](SCHEMA.md#integrity-phase-4)).
+- **Build.** `scripts/build_trace_store.py` records `planted` and `control` for real, derives the three counterfactuals with the same CLI operations a user would run, stores hazards and waste classes, verifies every chain and writes the pins.
+- **Viewer data.** `scripts/export_viewer_data.py` runs `relate clone --to-snapshot-format json` on the store and writes `viewer/data/native/` (the store itself), `trace.graph.json` (a fallback projection), `questions.json` and a manifest with hashes; `tests/trace/test_viewer_data.py` fails if any of it drifts.
+- **Browser.** `viewer/trace-worker.js` writes the three snapshot files into the slots of an OPFS store (found by decoding the store's catalog, not by assuming numbers) and opens it with `RelateDb.open`, so the page queries the committed store itself. If that fails it replays the JSON projection and the badge says so. This depends on the OPFS layout of `@relate/relate-wasm` 1.5.0, which is not a documented API ([RELATE_NOTES.md](RELATE_NOTES.md) 6).
+
+### The two viewers
+
+`viewer/index.html` (act 1) draws the guard recording as an isometric workflow (`iso.js`, inline SVG, one slab per step, a gate and prism where the guard rejected) with Cytoscape for the code graph. `viewer/trace.html` (act 2) draws the event graph with Cytoscape and the panels described in the README. Both share one design system (`style.css`), both keep Relate in a dedicated worker, and neither needs a bundler or the network. Asset URLs are stamped with a content hash when the Pages site is built (`scripts/build_site.py`) because GitHub Pages caches every file for ten minutes.

@@ -11,6 +11,8 @@ What the agent did, concretely:
 - found and fixed its own bugs. Some are recorded in [`SPIKES.md`](SPIKES.md): a hop count that included an extra relationship, a guard message that described a call in the wrong direction, a fallback that overwrote its own explanation. Others are not: byte-order marks that PowerShell wrote into 14 files (one broke `pip install`, another silently disabled the first line of `.gitignore`) and a log in `PROMPTS.md` corrupted by shell escaping, which was rewritten;
 - installed the Relate CLI and ran `relate skill install`, which copied Relate's agent skill into several agent skill directories in the home folder of the machine used for the build. That skill and `relate agent-context` were the syntax source for the Cypher in this project.
 
+A **second mission** added the causal event graph (record and replay engine, blame, hazards, fork and incremental replay, waste, hash chain, the trace viewer) and a redesign of the guard viewer to a visual reference image supplied by the author. The author's instructions for it are quoted in [`PROMPTS.md`](PROMPTS.md). The agent measured every number the README quotes by running the command that prints it, and recorded what did not work: `relate pull` / `push` and the Neo4j Browser UI were not tried, an unbounded path pattern did not finish, the first design of the stale-read rule false-positived on the control run and was tightened, and several hand-computed expectations in the agent's own tests were wrong and were corrected against the data.
+
 ## Is there AI in the product?
 
 **No.** The software makes no model calls, needs no API key, and contacts no external service. The three "agents" in the demo are deterministic scripted policies (see the README), and the incident-similarity feature uses a hashing embedding, not a model.
@@ -21,4 +23,4 @@ Claims in the README that could be checked are checked by tests: every Cypher st
 
 ## Tools used
 
-Kiro (AI coding agent), Claude (model), Relate CLI and its agent skill, Playwright (driving a real Chrome for the viewer tests and for the README GIF frames), Pillow (assembling the GIF).
+Kiro (AI coding agent), Claude (model), Relate CLI and its agent skill, Playwright (driving a real Chrome for the viewer tests and for the README screenshots and GIF frames), Pillow (assembling the GIF).

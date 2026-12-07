@@ -69,3 +69,37 @@ The first message was one long brief titled "BUILD PROMPT: Blackbox.relate": *a 
    - The recording is `demo-flight.rl`; `.relate` is not a Relate store extension (spike S1), so the live viewer was verified against `demo-flight.graph.json`, the projection of that `.rl`.
    - The README says the agents use deterministic policies behind a small policy interface (`Policy`, which the agent added because none existed), and that tests, source patches and Relate transactions are real. It does **not** say "concurrent ACID transactions": each tool call is one explicit transaction in a single writer process, and the project's brief forbids claiming ACID across processes.
    - `INC-001` was reworded as requested and a test enforces that it shares no identifier with the demo target. Measured result, reported in the README: it ranks 4th or 5th of 12, so the data does not demonstrate "genuine semantic" similarity; the embedding is lexical.
+
+## Second mission: the causal event graph
+
+A second long message set the goal and the rules (summarised; the message is long):
+
+> In four days, turn this into a winning hackathon submission: (a) implement the features below on REAL recorded data, with the graph doing the work; (b) rebuild the documentation so a judge can understand, run, and be impressed within three minutes.
+
+It gave the rubric (Creativity 10, Relate and connected context 30, Functionality and completeness 25, Usefulness 20, Documentation and reproducibility 15), the mandatory items, and these rules: *audit first* (`docs/AUDIT.md`, one page), *verify Relate, never assume* (`docs/RELATE_NOTES.md`), *the graph does the work*, *real data only*, *deterministic and offline by default*, *small committed steps wired into a verify script*, and a cut order (the optional MCP tool pack first, then browser WASM falls back to a labelled JSON snapshot, then extras; never cut the real recorded run, blame, the stale-read detector, fork/replay/diff or the README). Six phases: audit; an Event graph (`Event`, `File`, `FileVersion`, `Test`, `HAS_EVENT`, `NEXT`, `PERFORMED`, `DERIVED_FROM`, `READ`, `WROTE`, `SUPERSEDES`, `TRIGGERED`) with `docs/SCHEMA.md` and `docs/CAUSALITY.md`; blame and hazards; fork, intervene, taint, incremental replay and diff; waste, a hash chain and a static viewer; an optional MCP pack; and the README and docs rewrite with a reproducibility gate. "Do not start Phase N+1 until Phase N's acceptance checks pass", and "after each phase run verify, commit, print a 5-line status".
+
+How the agent applied it, where it departed from the wording, and why:
+
+- No LLM keys exist here, so the run is **scripted agents executing real file operations and real `pytest`**; the README and `docs/CAUSALITY.md` say so on the first screen, and tokens and cost are not recorded (never invented).
+- The old `replay` command became `timeline`; `replay` now means fork re-execution.
+- The optional MCP tool pack (Phase 5) was cut first, as the cut order allowed.
+
+### The redesign of the guard viewer (live steering message)
+
+The author sent a screenshot of a workflow-studio interface and a saved HTML design export, with this instruction (abridged):
+
+> Redesign the UI/UX of the Blackbox.relate Isometric Workflow Viewer to match a clean, ultra-tactile, sunlit SaaS BPM Studio aesthetic ... CRITICAL CONSTRAINT: Preserve 100% of the live Relate WASM 1.5.0 + durable OPFS engine, Cypher `seq <= t` graph slicing, `Open graph.json` loader, Q1-Q5 interactive Cypher query execution, causal chain computation, and keyboard shortcuts. Only upgrade the visual design system, layout architecture, isometric SVG rendering, and interactive micro-animations.
+
+The agent kept every engine path and test hook (the 20 original browser checks pass unchanged), built the isometric renderer from the recording's own data, and reported where real data differs from the brief (two invariants block step 8, not one; the store is a durable OPFS store, not "single-file"; the tooltip says "0 external network calls", not "0 network calls", because the recording is fetched from the same origin).
+
+### Later messages, verbatim
+
+> push all the changes to github
+
+> it still showing the old design
+
+(The page was a stale browser cache: GitHub Pages sends `max-age=600`. The fix stamps every asset URL with a content hash.)
+
+> add the latest workflow design to the readme remove the older one as all its features can be clearly seen here make sure project is ready to ship end to end for the hackathon
+
+The README now shows the new design, the old GIF of the previous design was replaced, and the remaining shipping work is listed in [`SUBMISSION.md`](SUBMISSION.md).

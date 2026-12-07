@@ -175,8 +175,8 @@ export class IsoView {
       `<polygon points="0,23 30,8 30,30 0,45" fill="url(#hatch)" stroke="none"/><polygon points="0,-7 30,8 0,23 -30,8" fill="#E8E3FE"/>` +
       `<g class="shield" transform="translate(-11,-33) scale(.92)">${ICON.shield}<path class="x" d="M9 9l6 6M15 9l-6 6"/></g>` +
       `</g></g>` +
-      `<g class="diamond" transform="translate(${r1(g.mid.x)},${r1(g.mid.y)})"><rect x="-13" y="-13" width="26" height="26" rx="4" transform="rotate(45)"/>` +
-      `<path d="M-5,-5L5,5M5,-5L-5,5" class="cross"/></g></g>`;
+      `<g class="diamond" transform="translate(${r1(g.mid.x)},${r1(g.mid.y)})"><g class="dflash"><rect x="-13" y="-13" width="26" height="26" rx="4" transform="rotate(45)"/>` +
+      `<path d="M-5,-5L5,5M5,-5L-5,5" class="cross"/></g></g></g>`;
   }
 
   arcs() {
@@ -277,15 +277,18 @@ export class IsoView {
   // ------------------------------------------------------------------------------------------------ pills for expanded junctions
   renderPills() {
     const g = this.svg.querySelector(".pills");
+    const k = this.k(), fr = this.free(), right = this.cam.x * k + fr.l + fr.w - 8;
     g.innerHTML = [...this.expanded].map((seq) => {
-      const p = this.pos.get(seq), list = (this.links.get(seq) || []).slice(0, 5), more = (this.links.get(seq) || []).length - list.length;
+      const p = this.pos.get(seq), all = this.links.get(seq) || [], list = all.slice(0, 5), more = all.length - list.length;
+      const labelOf = (l) => `${l.name}${this.layers.files ? "  " + l.file : ""}${l.tests ? "  \u00b7  " + l.tests + " tests" : ""}`;
+      const widths = list.map((l) => Math.ceil(labelOf(l).length * 6.2) + 28);
+      const flip = p.x * k + 30 + Math.max(0, ...widths) > right;
+      const x0 = (w) => (flip ? -30 - w : 30);
       const rows = list.map((l, i) => {
-        const c = l.kind === "modified" ? "#0F7A56" : l.kind === "proposed" ? "#D92D3A" : "#14161D";
-        const label = `${l.name}${this.layers.files ? "  " + l.file : ""}${l.tests ? "  ·  " + l.tests + " tests" : ""}`;
-        const w = Math.ceil(label.length * 6.2) + 28;
-        return `<g class="pill" data-sym="${esc(l.id)}" transform="translate(30,${-44 - i * 24})"><path class="leader" d="M-30,${44 + i * 24 - 0}L-2,0" transform="translate(0,0)"/>` +
-          `<rect x="0" y="-10" width="${w}" height="20" rx="10"/><circle cx="11" cy="0" r="3.5" fill="${c}"/><text x="20" y="3.6">${esc(label)}</text></g>`;
-      }).join("") + (more > 0 ? `<g class="pill more" transform="translate(30,${-44 - list.length * 24})"><rect x="0" y="-10" width="58" height="20" rx="10"/><text x="10" y="3.6">+${more} more</text></g>` : "");
+        const c = l.kind === "modified" ? "#0F7A56" : l.kind === "proposed" ? "#D92D3A" : "#14161D", y = -44 - i * 24, w = widths[i], x = x0(w);
+        return `<g class="pill" data-sym="${esc(l.id)}"><path class="leader" d="M0,0 L${flip ? -28 : 28},${y}"/>` +
+          `<rect x="${x}" y="${y - 10}" width="${w}" height="20" rx="10"/><circle cx="${x + 11}" cy="${y}" r="3.5" fill="${c}"/><text x="${x + 20}" y="${y + 3.6}">${esc(labelOf(l))}</text></g>`;
+      }).join("") + (more > 0 ? `<g class="pill more"><rect x="${x0(58)}" y="${-44 - list.length * 24 - 10}" width="58" height="20" rx="10"/><text x="${x0(58) + 10}" y="${-44 - list.length * 24 + 3.6}">+${more} more</text></g>` : "");
       return `<g data-ax="${r1(p.x)}" data-ay="${r1(p.y - H - 4)}">${rows}</g>`;
     }).join("");
     this.positionLabels();
@@ -447,7 +450,7 @@ export class IsoView {
     this.animateTo(this.fitCam(), animate);
     this.afterCam(animate ? 480 : 0);
   }
-  afterCam(ms) { clearTimeout(this.lt); this.lt = setTimeout(() => this.placeLabels(), ms + 20); }
+  afterCam(ms) { clearTimeout(this.lt); this.lt = setTimeout(() => { this.placeLabels(); if (this.expanded.size) this.renderPills(); }, ms + 20); }
 
   focusStep(seq) {
     const p = this.pos.get(seq);

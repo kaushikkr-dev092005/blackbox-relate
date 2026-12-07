@@ -114,7 +114,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* ------------------------------------------------------------------ dashed isometric inspector card */
 #side { position: absolute; z-index: 16; top: 66px; right: 72px; width: 340px; max-height: calc(100% - 66px - 176px); display: flex; flex-direction: column; gap: 10px; background: var(--lav-card); border: 1.5px dashed var(--ink); border-radius: 16px; padding: 14px; transition: width .3s cubic-bezier(.2, .9, .3, 1.1), opacity .2s, transform .25s; }
 #side.hidden { opacity: 0; transform: translateX(20px); pointer-events: none; visibility: hidden; }
-#side.wide { width: min(560px, calc(100vw - var(--l) - 160px)); max-height: calc(100% - 66px - 24px); }
+#side.wide { width: min(560px, calc(100vw - var(--l) - 160px)); }   /* same max-height as the normal card: it must never run under the dock */
 .x-btn { position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); border: 0; color: #fff; cursor: pointer; padding: 0; display: grid; place-items: center; z-index: 2; }
 .x-btn::before, .x-btn::after { content: ""; position: absolute; width: 11px; height: 1.8px; background: #fff; transform: rotate(45deg); } .x-btn::after { transform: rotate(-45deg); }
 .previewbox { flex: none; border-radius: 10px; overflow: hidden; }
@@ -258,8 +258,8 @@ table.res td:hover { white-space: normal; word-break: break-word; max-width: 60c
 .iso .gate .prism.shock::after { content: none; }
 .iso .gate .prism.shock .ring { stroke: var(--crimson); stroke-width: 3; animation: shock 1.1s ease-out; }
 @keyframes shock { from { transform: scale(.7); opacity: 1; } to { transform: scale(2.1); opacity: 0; } }
-.iso .gate .diamond { transform-box: fill-box; transform-origin: center; } .iso .gate .diamond.flash { animation: flash .6s ease-in-out 2; }
-@keyframes flash { 50% { filter: drop-shadow(0 0 0 transparent); transform: scale(1.35); } }
+.iso .gate .dflash { transform-box: fill-box; transform-origin: center; } .iso .gate .diamond.flash .dflash { animation: flash .6s ease-in-out 2; }
+@keyframes flash { 50% { transform: scale(1.35); } }
 .iso .arc { fill: none; stroke: var(--lav-ink); stroke-width: 1.5; stroke-dasharray: 2 6; stroke-linecap: round; opacity: 0; transition: opacity .3s; } .iso .arc.on { opacity: .8; }
 .iso .tcube .l { fill: #D6DAE4; } .iso .tcube .r { fill: #B4E7B6; } .iso .tcube .t { fill: #D5F5D6; } .iso .tcube polygon { stroke: var(--ink); stroke-width: .8; stroke-linejoin: round; }
 .iso .tcube.fail .t { fill: var(--coral); } .iso .tcube.fail .r { fill: #EE959B; } .iso .tcube.fail .l { fill: #F8B9BD; }

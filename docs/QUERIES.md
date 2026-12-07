@@ -73,3 +73,96 @@ RETURN missing, first_error, errors, collect(DISTINCT w.agent) AS agents, collec
 ```cypher
 MATCH (reader:Event)-[s:STALE_READ]->(overwriter:Event) RETURN reader.seq, overwriter.seq, s.severity, s.lost_version
 ```
+
+## Waste (`waste`)
+
+Classes by Cypher; the classification is computed by `blackbox waste` and written onto each event (`e.waste`) by `scripts/build_trace_store.py`, so the browser's heatmap is a plain aggregation. **Contributing** is the data-flow ancestor cone (`consumes`, `call`, `result`, `dataflow`, `version`; not `workspace` or `supersedes`, or almost everything would be upstream of the final commit) of the final commit and of the writers of each file's final version:
+
+```cypher
+MATCH (v:FileVersion {run: $run}) WHERE v.version_no > 0 AND NOT EXISTS { MATCH (n:FileVersion)-[:SUPERSEDES]->(v) }
+MATCH (w:Event)-[:WROTE]->(v) RETURN DISTINCT w.seq AS seq
+```
+
+```cypher
+MATCH (root:Event {run: $run}) WHERE root.seq IN $roots
+MATCH p = SHORTEST 1 (root)((x)-[d:DERIVED_FROM]->(y) WHERE d.rule IN ['consumes', 'call', 'result', 'dataflow', 'version']){0,80}(a:Event)
+RETURN DISTINCT a.seq AS seq
+```
+
+**No-op** work: a write whose content equals the version it replaced, and test runs that re-test an identical tree. The rule for tests is **the same agent, the same workspace tree, at least three times in total, not necessarily consecutive**: the first run of the group is the real one, the rest are redundant. A single confirmation re-run before a commit (two runs) is not waste, and the clean control run has one.
+
+```cypher
+MATCH (w:Event {run: $run, kind: 'file_write'})-[:WROTE]->(v:FileVersion)-[:SUPERSEDES]->(o:FileVersion)
+WHERE v.content_hash = o.content_hash RETURN DISTINCT w.step AS step
+```
+
+```cypher
+MATCH (e:Event {run: $run, kind: 'test_run'})
+WITH e.agent AS agent, e.workspace AS tree, e
+WITH agent, tree, collect(e) AS runs WHERE size(runs) >= $min
+UNWIND runs[1..] AS r
+RETURN DISTINCT r.step AS step
+```
+
+**Reverted**: a write clobbered by another agent from a stale read (the same definition of "lost" as the hazards):
+
+```cypher
+MATCH (:Event {run: $run})-[c:CLOBBERED]->(lostw:Event)
+RETURN DISTINCT lostw.step AS step
+```
+
+## Fork and taint (`fork`, `taint`, `replay`)
+
+The descendant cone of an intervened step, by Cypher; `replay` re-executes only these steps and reuses the recorded rest:
+
+```cypher
+MATCH (s:Event {run: $run, step: $step})
+MATCH p = SHORTEST 1 (s)<-[:DERIVED_FROM]-+(d:Event)
+RETURN DISTINCT d.step AS step
+```
+
+## Diff (`diff`)
+
+Two runs align on `ekey`, a key that is stable across a fork and its replay; the payload hash then says same or changed:
+
+```cypher
+MATCH (a:Event {run: $a})
+OPTIONAL MATCH (b:Event {run: $b, ekey: a.ekey})
+WITH a, b WHERE b IS NULL OR a.payload_hash <> b.payload_hash
+RETURN a.ekey AS ekey, a.seq AS a_seq, b.seq AS b_seq, a.kind AS kind, a.agent AS agent,
+       CASE WHEN b IS NULL THEN 'removed' ELSE 'changed' END AS change, a.status AS a_status, b.status AS b_status
+ORDER BY coalesce(b.seq, a.seq)
+```
+
+```cypher
+MATCH (b:Event {run: $b})
+WHERE NOT EXISTS { MATCH (a:Event {run: $a, ekey: b.ekey}) }
+RETURN b.ekey AS ekey, b.seq AS b_seq, b.kind AS kind, b.agent AS agent, b.status AS b_status ORDER BY b_seq
+```
+
+```cypher
+MATCH (ea:Event {run: $a, kind: 'test_run'}) WITH max(ea.seq) AS sa
+MATCH (eb:Event {run: $b, kind: 'test_run'}) WITH sa, max(eb.seq) AS sb
+MATCH (:Event {run: $a, seq: sa})-[ta:TRIGGERED]->(xa:Test)
+MATCH (:Event {run: $b, seq: sb})-[tb:TRIGGERED]->(xb:Test {run: $b, nodeid: xa.nodeid})
+WHERE ta.result <> tb.result
+RETURN xa.nodeid AS test, ta.result AS before, tb.result AS after ORDER BY test
+```
+
+## Ask the graph (the viewer)
+
+The seven canned questions of the trace viewer are in [`blackbox/trace/questions.py`](../blackbox/trace/questions.py), shipped to the browser as `viewer/data/questions.json`, and pinned by `tests/trace/test_questions.py`. For example, **who broke the build?** (the writes behind the last test run, ranked by what the graph already records against them):
+
+```cypher
+MATCH (fin:Event {run: $run, kind: 'test_run'}) WITH fin ORDER BY fin.seq DESC LIMIT 1
+MATCH p = SHORTEST 1 (fin)-[:DERIVED_FROM]->+(w:Event {kind: 'file_write'})
+OPTIONAL MATCH (w)-[c:CLOBBERED]->(lost:Event)
+WITH fin, w, length(p) AS hops, count(DISTINCT lost) AS clobbers
+OPTIONAL MATCH (winner:Event)-[:CLOBBERED]->(w)
+WITH fin, w, hops, clobbers, count(DISTINCT winner) AS was_clobbered
+OPTIONAL MATCH (w)-[:WROTE]->(v:FileVersion)
+RETURN w.seq AS seq, w.agent AS agent, v.path AS file, hops, clobbers, was_clobbered, fin.seq AS last_test_run
+ORDER BY clobbers DESC, was_clobbered DESC, hops, seq
+```
+
+Lesson from writing it: in Cypher, a chain of `WITH ... collect(...)` stages silently returns **no rows** if an early stage matches nothing, so "how much was wasted" is a single aggregation over a stored class, not a chain of set differences.
