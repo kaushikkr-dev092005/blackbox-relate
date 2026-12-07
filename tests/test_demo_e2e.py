@@ -1,3 +1,4 @@
+import hashlib
 import os
 import subprocess
 import sys
@@ -11,10 +12,16 @@ from blackbox.store import open_store, rows
 REPO = Path(__file__).resolve().parents[1]
 
 
+def tree_hashes(root: Path) -> dict[str, str]:
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(root.rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
+
+
 @pytest.mark.slow
 @pytest.mark.skipif(relatecli.find_relate() is None, reason="relate CLI not installed")
 def test_demo_end_to_end(tmp_path):
     out = tmp_path / "flight.rl"
+    before = tree_hashes(REPO / "demo-target")
     env = dict(os.environ, NO_COLOR="1")
     proc = subprocess.run(
         [sys.executable, "-m", "blackbox", "demo", "--target", str(tmp_path / "work"), "--live", str(tmp_path / "live"),
@@ -34,5 +41,6 @@ def test_demo_end_to_end(tmp_path):
     assert rejected and all(r["seq"] not in {m["seq"] for m in modified} for r in rejected)
     assert [m["sym"] for m in modified] == ["ledger.lineitem.line_total"]
     conn.close()
-    # the committed tree the agents worked on is untouched
-    assert subprocess.run(["git", "diff", "--quiet", "--", "demo-target"], cwd=REPO).returncode == 0
+    # the pristine demo target is untouched: the agents edited a working copy, and it really was edited
+    assert tree_hashes(REPO / "demo-target") == before
+    assert tree_hashes(tmp_path / "work") != before

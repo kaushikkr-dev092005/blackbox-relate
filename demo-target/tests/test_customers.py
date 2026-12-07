@@ -6,4 +6,4 @@ def test_normalize_email():
 
 
 def test_display_name():
-    assert Customer(" Ada ", "ADA@x.io", "CA").display_name() == "Ada <ada@x.io>"
+    assert Customer(" Ada ", "ADA@example.com", "CA").display_name() == "Ada <ada@example.com>"
