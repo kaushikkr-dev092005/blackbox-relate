@@ -1,0 +1,1 @@
+{"name":"blackbox-viewer-tests","private":true,"description":"Dev-only browser tests. The viewer itself needs no npm.","devDependencies":{"playwright-core":"1.49.1"}}

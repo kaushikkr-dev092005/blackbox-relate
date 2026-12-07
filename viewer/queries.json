@@ -1,0 +1,57 @@
+{
+ "presets": {
+  "Q1": {
+   "title": "Blast radius",
+   "cypher": "MATCH p = (s:Symbol {id: $id})-[:CALLS]-{0,3}(n:Symbol)\nWITH n, min(length(p)) AS hops\nOPTIONAL MATCH (t:TestCase)-[:COVERS]->(n)\nOPTIONAL MATCH (i:Invariant {active: true})-[:PROTECTS]->(n)\nRETURN n.id AS symbol, hops, collect(DISTINCT t.nodeid) AS tests, collect(DISTINCT i.id) AS invariants\nORDER BY hops, symbol",
+   "about": "Symbols within 3 call hops of a symbol (either direction), with the tests that cover them and the active invariants protecting them.",
+   "params": {
+    "id": "ledger.money.round_money"
+   }
+  },
+  "Q2": {
+   "title": "Cross-agent: modified near a failing test, inside another agent's invariant",
+   "cypher": "MATCH (a:Agent {id: $agent_a})-[:EXECUTED]->(ed:Step)-[m:MODIFIED]->(s:Symbol)\nWHERE m.seq > $head - $n\nMATCH (tf:TestFailure)-[:FAILURE_OF]->(t:TestCase)-[:COVERS]->(c:Symbol)\nMATCH pt = (c)-[:CALLS]-{0,3}(s)\nWITH a, ed, s, t, min(length(pt)) AS test_hops\nMATCH (b:Agent {id: $agent_b})-[:EXECUTED]->(lk:Step)-[:LOCKED]->(i:Invariant)-[:PROTECTS]->(p:Symbol)\nMATCH pi = (s)-[:CALLS]-{0,3}(p)\nWITH a, ed, s, t, test_hops, b, lk, i, p, min(length(pi)) AS inv_hops\nRETURN a.id AS modified_by, ed.seq AS edit_seq, s.id AS symbol, t.id AS failing_test, test_hops,\n       b.id AS locked_by, lk.seq AS lock_seq, i.id AS invariant, p.id AS protected, inv_hops\nORDER BY edit_seq, failing_test, invariant",
+   "about": "Symbols modified by agent A in the last N seqs that sit within 3 call hops of a failing test and inside an invariant locked by agent B. Traversal and agent provenance in one statement; vector search cannot express it.",
+   "params": {
+    "agent_a": "patcher",
+    "agent_b": "investigator",
+    "n": 20,
+    "head": "$head"
+   }
+  },
+  "Q3": {
+   "title": "Root-cause chain",
+   "cypher": "MATCH p = (ed:Step)-[:MODIFIED]->(s:Symbol)<-[:COVERS]-(t:TestCase)<-[:FAILURE_OF]-(tf:TestFailure {id: $failure})<-[:EXPLAINS]-(rc:RootCause)\nWITH p, ed, rc ORDER BY rc.confidence DESC, ed.seq LIMIT 1\nMATCH (v:Step)-[:RAN]->(tr:TestRun) WHERE tr.failed = 0 AND tr.seq > ed.seq\nWITH p, ed, v, tr ORDER BY tr.seq DESC LIMIT 1\nOPTIONAL MATCH (rj:Step {action: 'propose_edit', outcome: 'rejected'})-[:BLOCKED_BY]->(i:Invariant) WHERE rj.seq < ed.seq\nRETURN [x IN nodes(p) | x.id] AS path_nodes, [r IN relationships(p) | type(r)] AS path_rels, length(p) AS path_length,\n       v.id AS green_step, tr.id AS green_run, collect(DISTINCT rj.id) AS rejected_steps,\n       collect(DISTINCT i.id) AS blocking_invariants",
+   "about": "From a failure: the root cause that explains it, the test, the symbol, the accepted edit that touched it, the rejection that preceded the edit, and the final green run. path_nodes is the path to highlight.",
+   "params": {
+    "failure": "$failure"
+   }
+  },
+  "Q4": {
+   "title": "Hybrid recall for a failure",
+   "cypher": "MATCH (tf:TestFailure {id: $failure})\nMATCH (h:HistoricalIncident)\nSEARCH h IN (VECTOR INDEX incident_embedding FOR tf.stack_embedding LIMIT $k) SCORE AS score\nOPTIONAL MATCH (tf)-[:FAILURE_OF]->(:TestCase)-[:COVERS]->(s:Symbol) WHERE s.kind = h.symbol_kind\nRETURN h.id AS incident, h.title AS title, round(score, 3) AS score, h.fix_summary AS fix,\n       h.synthetic AS synthetic, count(DISTINCT s) AS same_kind_symbols\nORDER BY score DESC",
+   "about": "Top-k historical incidents (SYNTHETIC seed data) nearest to a failure's stack embedding by index-backed SEARCH, then a traversal from the failure to the symbols its test covers that have the same kind as the incident's fix target.",
+   "params": {
+    "failure": "$failure",
+    "k": 3
+   }
+  },
+  "Q4t": {
+   "title": "Hybrid recall for typed text",
+   "cypher": "MATCH (h:HistoricalIncident)\nSEARCH h IN (VECTOR INDEX incident_embedding FOR $q LIMIT $k) SCORE AS score\nRETURN h.id AS incident, h.title AS title, round(score, 3) AS score, h.fix_summary AS fix, h.synthetic AS synthetic\nORDER BY score DESC",
+   "about": "Same index, query vector embedded from typed text (the viewer uses the identical JavaScript embedding).",
+   "params": {
+    "q": "$embed:half cent rounding assertion",
+    "k": 3
+   }
+  },
+  "Q5": {
+   "title": "Conflict audit",
+   "cypher": "MATCH (a1:Agent)-[:EXECUTED]->(s1:Step)-[:PROPOSED]->(x:Symbol)\nMATCH (a2:Agent)-[:EXECUTED]->(s2:Step)-[:LOCKED|MODIFIED|PROPOSED]->(z)\nWHERE a1.id <> a2.id AND s1.seq > s2.seq AND s1.seq - s2.seq <= $window\nOPTIONAL MATCH (z:Invariant)-[:PROTECTS]->(y0:Symbol)\nWITH a1, s1, x, a2, s2, coalesce(y0, z) AS y\nWHERE y:Symbol\nMATCH p = (x)-[:CALLS]-{0,3}(y)\nWITH a1, s1, x, a2, s2, y, min(length(p)) AS hops\nRETURN s1.seq AS later_seq, a1.id AS later_agent, s1.outcome AS later_outcome, x.id AS proposed_symbol,\n       s2.seq AS earlier_seq, a2.id AS earlier_agent, s2.action AS earlier_action, y.id AS conflicting_symbol, hops\nORDER BY later_seq, earlier_seq",
+   "about": "Pairs of steps by different agents where a later edit proposal lands within 3 call hops of a symbol another agent earlier modified, proposed or locked, inside a seq window.",
+   "params": {
+    "window": 10
+   }
+  }
+ }
+}

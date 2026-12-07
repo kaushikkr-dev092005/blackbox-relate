@@ -15,3 +15,9 @@ spikes/s6back/
 spikes/s6.rl
 spikes/s5/sample.rl
 spikes/s5/package-lock.json
+
+viewer/test/node_modules/
+viewer/test/package-lock.json
+_site/
+phone.png
+shot.png

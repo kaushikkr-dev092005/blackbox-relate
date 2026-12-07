@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackbox.relate: flight recorder for multi-agent coding runs</title>
+<link rel="icon" href="data:,">
+<meta name="blackbox-graph" content="../stores/demo-flight.graph.json">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><strong>Blackbox</strong><span class="dot">.</span>relate</div>
+  <p id="explain">Replay of three coding agents fixing a broken library, as one Relate graph queried live in this tab with
+    Relate WASM. <b class="acc-ok">Green</b> = accepted, <b class="acc-bad">red</b> = rejected by the guard.
+    Drag the slider: every view is the <code>seq &le; t</code> slice, computed by Cypher.</p>
+  <div class="head-right">
+    <label class="btn" for="file">Open graph.json</label>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <span id="badge" class="badge" title="where the Relate database lives">starting&hellip;</span>
+  </div>
+</header>
+
+<div id="boot" class="boot">
+  <b>Loading viewer&hellip;</b>
+  <p>If this message does not go away, the page was probably opened as a file. Serve the folder over HTTP:
+  <code>python -m http.server 8000</code> in the repository root, then open <code>http://localhost:8000/</code>.
+  A browser with module workers and WebAssembly is required (current Chrome, Edge, Firefox or Safari).</p>
+</div>
+<div id="error" class="error" hidden></div>
+
+<main id="main" hidden>
+  <section id="stage">
+    <div id="cy" role="img" aria-label="Graph of the recorded agent run"></div>
+    <div id="layers" class="chips" aria-label="layers"></div>
+    <div id="legend" class="legend"></div>
+    <div id="slicestat" class="slicestat"></div>
+  </section>
+
+  <aside id="side">
+    <nav id="tabs" role="tablist">
+      <button role="tab" data-tab="inspect" class="on">Inspect</button>
+      <button role="tab" data-tab="guard">Guard</button>
+      <button role="tab" data-tab="chain">Causal chain</button>
+      <button role="tab" data-tab="query">Query</button>
+    </nav>
+    <div id="pane-inspect" class="pane"></div>
+    <div id="pane-guard" class="pane" hidden></div>
+    <div id="pane-chain" class="pane" hidden></div>
+    <div id="pane-query" class="pane" hidden></div>
+  </aside>
+
+  <section id="timeline">
+    <div class="tl-controls">
+      <button id="play" class="btn" title="play / pause (space)">Play</button>
+      <button id="prev" class="btn" title="back one seq (left arrow)">&lsaquo;</button>
+      <button id="next" class="btn" title="forward one seq (right arrow)">&rsaquo;</button>
+      <output id="tlabel" class="mono">t = 0</output>
+      <button id="guardBtn" class="btn bad" title="jump to the guard rejection (g)">Guard moment</button>
+      <button id="fitBtn" class="btn" title="fit the visible graph">Fit</button>
+    </div>
+    <div class="tl-body">
+      <div id="lanes"></div>
+      <input id="slider" type="range" min="0" max="0" value="0" step="1" aria-label="time (seq)">
+    </div>
+  </section>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

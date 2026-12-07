@@ -144,6 +144,12 @@ def cmd_query(args) -> int:
     print(json.dumps(rows, indent=2, default=str) if args.json else _table(rows))
     return 0
 
+def cmd_viewer(args) -> int:
+    from blackbox.viewer_server import serve
+
+    return serve(args.port, args.open)
+
+
 def cmd_doctor(args) -> int:
     import relate
 
@@ -219,6 +225,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--json", action="store_true")
     p.add_argument("--list", action="store_true", help="list the presets")
     p.set_defaults(fn=cmd_query)
+
+    p = sub.add_parser("viewer", help="serve the static viewer with correct MIME types (python -m http.server also works)")
+    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--open", action="store_true", help="open the browser")
+    p.set_defaults(fn=cmd_viewer)
 
     p = sub.add_parser("doctor", help="check the Relate install and whether a store is locked")
     p.add_argument("--store", default=None)

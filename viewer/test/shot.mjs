@@ -1,0 +1,22 @@
+// Dev tool: node viewer/test/shot.mjs <url-hash> <out.png> [width height]
+import { chromium } from "playwright-core";
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const port = 8765;
+const srv = spawn("python", ["-m", "http.server", String(port)], { cwd: root, stdio: "ignore" });
+await new Promise((r) => setTimeout(r, 1200));
+const [hash = "", out = "shot.png", w = "1366", h = "768"] = process.argv.slice(2);
+const exe = ["C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => { try { return require("fs").existsSync(p); } catch { return false; } });
+const browser = await chromium.launch({ executablePath: "C:/Program Files/Google/Chrome/Application/chrome.exe" });
+const page = await browser.newPage({ viewport: { width: +w, height: +h } });
+const logs = [];
+page.on("console", (m) => logs.push(m.type() + ": " + m.text()));
+page.on("pageerror", (e) => logs.push("PAGEERROR: " + e.message));
+await page.goto(`http://localhost:${port}/viewer/#${hash}`);
+await page.waitForFunction(() => window.__blackbox, null, { timeout: 60000 });
+await page.waitForTimeout(1200);
+console.log(await page.evaluate(() => JSON.stringify({ ready: window.__blackbox.ready, error: window.__blackbox.error, badge: document.getElementById("badge").textContent, slice: document.getElementById("slicestat").textContent })));
+await page.screenshot({ path: out });
+console.log(logs.join("\n"));
+await browser.close(); srv.kill();
