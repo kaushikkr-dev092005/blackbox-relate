@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DO_NOT_TRACK: "1"          # no Relate CLI telemetry from CI
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  flow:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.10" }
+          - { os: macos-latest, python: "3.12" }
+          - { os: windows-latest, python: "3.12" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the project (the two documented setup commands, step 2)
+        run: pip install -e .
+      - name: Install Relate CLI 1.5.0 (pinned; signature, version header and SHA-256 checked)
+        run: python scripts/install_relate_ci.py --version 1.5.0
+      - name: Environment
+        run: python -m blackbox doctor
+      - name: The demo target meets its acceptance criteria
+        run: python scripts/verify_target.py
+      - name: Verify the committed recording
+        run: python -m blackbox verify
+      - name: Test suite
+        run: python -m pytest -q
+      - name: Run the three-agent demo from scratch (seed, gateway, 3 processes, clone to .rl, export, verify)
+        run: python -m blackbox demo
+
+  viewer:
+    name: viewer in Chrome (python -m http.server)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install the dev-only browser test driver (the viewer itself needs no npm)
+        working-directory: viewer/test
+        run: npm install --no-audit --no-fund
+      - name: Embedding parity (JavaScript vs Python vectors)
+        run: node viewer/test/embedding.test.mjs
+      - name: Browser suite against the repository layout
+        run: node viewer/test/browser.test.mjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Browser suite against the assembled Pages site
+        run: |
+          python scripts/build_site.py _site
+          node viewer/test/browser.test.mjs "$PWD/_site"
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          SITE: "1"

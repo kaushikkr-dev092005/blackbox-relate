@@ -15,8 +15,9 @@ from blackbox.mcp_server import GatewayServer
 from blackbox.seeder import seed_store
 
 REPO = Path(__file__).resolve().parents[1]
-ROLES = ["verifier", "patcher", "investigator"]  # start order; all three run concurrently
+from blackbox.agents.registry import ROLES  # start order; all run concurrently as separate processes
 COLOURS = {"investigator": "36", "patcher": "33", "verifier": "32"}
+DEFAULT_COLOUR = "37"
 
 
 def _use_colour() -> bool:
@@ -40,7 +41,7 @@ def _pump(role: str, stream, colour: bool, lock: threading.Lock) -> None:
             continue
         with lock:
             if colour:
-                c = COLOURS[role]
+                c = COLOURS.get(role, DEFAULT_COLOUR)
                 red = "REJECTED" in line
                 print(f"\x1b[{'1;31' if red else c}m{line}\x1b[0m", flush=True)
             else:

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from blackbox.agents.common import log, run_agent, think
+from blackbox.agents.common import Policy, run_policy, log, think
 
 ROLE = "patcher"
 
@@ -61,5 +61,8 @@ async def main(c) -> int:
     return 0 if r["accepted"] else 1
 
 
+POLICY = Policy(role=ROLE, description="Waits in the graph for a root cause with confidence >= 0.7, tries the obvious fix in the shared helper, and moves to the call site when the guard rejects it.", run=main)
+
+
 if __name__ == "__main__":
-    raise SystemExit(run_agent(ROLE, main))
+    raise SystemExit(run_policy(POLICY))

@@ -9,11 +9,12 @@ from blackbox.embedding import embed
 
 # id, title, kind (index pre-filter), symbol_kind (what the fix touched), signature, fix_summary
 INCIDENTS = [
-    ("INC-001", "Invoice subtotal one cent short", "rounding", "function",
-     "AssertionError: assert Decimal('1.12') == Decimal('1.13') where Decimal('1.12') = subtotal() "
-     "half cent line total rounded half even",
-     "Customer-facing amounts must round half-up. The shared helper stays half-even because tax depends on it, "
-     "so switch the line total to the half-up helper instead of editing the shared helper."),
+    ("INC-001", "Shipping fee a cent short on half-cent rates", "rounding", "function",
+     "AssertionError: assert Decimal('4.17') == Decimal('4.18') in shipping_fee for a parcel priced at a half-cent "
+     "rate; the fee used the shared quantize helper, which rounds half to even",
+     "Fees shown to buyers must round half-up, but the shared quantize helper has to stay half-even because "
+     "another module depends on it. Round the fee with a dedicated half-up step at the fee computation and leave "
+     "the shared helper alone."),
     ("INC-002", "Revenue report short by one cent", "rounding", "function",
      "AssertionError: assert Decimal('10.12') == Decimal('10.13') revenue summary subtotal half cent invoice",
      "Report totals inherit rounding from line totals. Fix the line total rounding, then re-run the report tests."),

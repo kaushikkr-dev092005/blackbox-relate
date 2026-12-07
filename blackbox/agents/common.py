@@ -7,7 +7,9 @@ import logging
 import os
 import sys
 import time
+from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
+from dataclasses import dataclass
 
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
@@ -16,6 +18,20 @@ logging.getLogger().setLevel(logging.WARNING)
 THINK_TIME = float(os.environ.get("BLACKBOX_THINK_TIME", "0.35"))
 POLL_EVERY = 0.25
 WAIT_LIMIT = 120.0
+
+
+@dataclass(frozen=True)
+class Policy:
+    """The contract for a scripted agent.
+
+    A policy is a role name plus an async function `run(client) -> exit code`. The function may only act through
+    the gateway's MCP tools (`client.call`, `client.read`, `client.wait_for`), so every policy goes through the same
+    guard and is recorded in the same graph. To add an agent: write a module in `blackbox/agents/` that defines
+    `POLICY = Policy(...)`, ends with `run_policy(POLICY)` under `__main__`, and list its role in `registry.py`.
+    """
+    role: str
+    description: str
+    run: Callable[["Client"], Awaitable[int]]
 
 
 class ToolFailed(RuntimeError):
@@ -80,6 +96,10 @@ class Client:
 
 async def think() -> None:
     await asyncio.sleep(THINK_TIME)
+
+
+def run_policy(policy: Policy) -> int:
+    return run_agent(policy.role, policy.run)
 
 
 def run_agent(role: str, main) -> int:

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from blackbox.agents.common import log, run_agent, think
+from blackbox.agents.common import Policy, run_policy, log, think
 
 ROLE = "investigator"
 
@@ -69,5 +69,8 @@ async def main(c) -> int:
     return 0
 
 
+POLICY = Policy(role=ROLE, description="Runs the tests, narrows the cause with per-test coverage in the graph, locks invariants on passing tests that pin rounding behaviour, then publishes a confident root cause.", run=main)
+
+
 if __name__ == "__main__":
-    raise SystemExit(run_agent(ROLE, main))
+    raise SystemExit(run_policy(POLICY))

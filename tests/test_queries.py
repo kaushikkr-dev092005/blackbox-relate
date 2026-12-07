@@ -46,12 +46,31 @@ def test_q3_root_cause_chain(conn):
     assert row["rejected_steps"] and row["blocking_invariants"] and row["green_run"].startswith("testrun-")
 
 
-def test_q4_hybrid_recall_ranks_rounding_incidents_first_and_marks_them_synthetic(conn):
+def test_q4_hybrid_recall_returns_synthetic_incidents_with_a_graph_traversal(conn):
     rows = queries.run_preset(conn, "Q4", {"k": 4})
     assert len(rows) == 4 and all(r["synthetic"] is True for r in rows)
-    assert rows[0]["incident"] in {"INC-001", "INC-002", "INC-003"} and rows[0]["score"] >= rows[-1]["score"]
-    assert all(r["incident"] in {"INC-001", "INC-002", "INC-003", "INC-004"} for r in rows)
+    assert [r["score"] for r in rows] == sorted((r["score"] for r in rows), reverse=True)
     assert all(r["same_kind_symbols"] >= 1 for r in rows)  # the traversal half of the statement
+    kinds = {r["id"]: r["kind"] for r in (x.data() for x in conn.execute(
+        "MATCH (h:HistoricalIncident) RETURN h.id AS id, h.kind AS kind").fetchall())}
+    assert {kinds[r["incident"]] for r in rows[:3]} == {"rounding"}  # the nearest hits are rounding incidents
+
+
+def test_q4_finds_the_incident_that_shares_no_identifiers_with_the_demo_but_only_modestly(conn):
+    """INC-001 is the same failure pattern in another module (shipping fees) with different identifiers.
+
+    What this proves, honestly: the lexical hashing embedding places it above clearly unrelated incidents on average,
+    but below incidents that repeat the demo's own identifiers. It is not evidence of semantic understanding."""
+    failures = [r["id"] for r in (x.data() for x in conn.execute("MATCH (tf:TestFailure) RETURN tf.id AS id").fetchall())]
+    ranks, mine, others = [], [], []
+    for f in failures:
+        rows = queries.run_preset(conn, "Q4", {"failure": f, "k": 12})
+        order = [r["incident"] for r in rows]
+        ranks.append(order.index("INC-001") + 1)
+        mine.append(next(r["score"] for r in rows if r["incident"] == "INC-001"))
+        others += [r["score"] for r in rows if r["incident"] in {"INC-005", "INC-006", "INC-007", "INC-008", "INC-009", "INC-010", "INC-011", "INC-012"}]
+    assert max(ranks) <= 5, ranks
+    assert sum(mine) / len(mine) > sum(others) / len(others)
 
 
 def test_q4_typed_text_uses_the_same_index(conn):

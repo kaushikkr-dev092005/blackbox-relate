@@ -1,7 +1,7 @@
 """Verifier: waits for an accepted edit in the graph, then runs the full suite."""
 from __future__ import annotations
 
-from blackbox.agents.common import log, run_agent
+from blackbox.agents.common import Policy, run_policy, log
 
 ROLE = "verifier"
 
@@ -20,5 +20,8 @@ async def main(c) -> int:
     return 0 if run["failed"] == 0 else 1
 
 
+POLICY = Policy(role=ROLE, description="Waits in the graph for an accepted edit, then runs the full suite and records the result.", run=main)
+
+
 if __name__ == "__main__":
-    raise SystemExit(run_agent(ROLE, main))
+    raise SystemExit(run_policy(POLICY))
