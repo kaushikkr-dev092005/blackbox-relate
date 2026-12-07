@@ -1,5 +1,60 @@
 # Clean-clone transcript
 
+## Latest run: `python scripts/verify_all.py` (fresh clone, new venv, `pip install -e .`, then every stage)
+
+Run on Windows 11 with Python 3.12 and Relate 1.5.0, from the commit that added the README rewrite; it took 215 seconds. The two skipped tests are the browser suites, which need `npm install` in `viewer/test`; CI runs them in Chrome. The `anyio.ClosedResourceError` that the agent processes print while the gateway shuts down is known shutdown noise (it is in the older transcript below) and does not affect the result. Lines are filtered to the stage headers and results; the stages themselves are in [`scripts/verify_all.py`](../scripts/verify_all.py).
+
+```text
+=== fresh clone
+--- ok (0.4s)
+=== fresh virtual environment
+--- ok (13.8s)
+=== pip install -e .
+--- ok (61.8s)
+=== doctor
+--- ok (1.2s)
+=== demo target meets its acceptance criteria
+verify_target: all checks passed
+--- ok (2.7s)
+=== verify the guard recording (12 checks)
+PASS  export -> replay into :memory: reproduces counts (139 nodes, 410 relationships) and checksum 4195171f750d...
+verify: 12/12 checks passed
+--- ok (0.4s)
+=== verify the causal trace store: hash chain of every run, pinned head hashes
+OK        control             103 events  head a95888966676a819...
+OK        fix-both            150 events  head 600d7180e3489151...
+OK        fix-both-replay     151 events  head 22a91d191bc66050...
+OK        fix-hallucination   150 events  head 13462087baad78cb...
+OK        fix-hallucination-replay  150 events  head 5988ae35326f80aa...
+OK        fix-race            150 events  head b1ef96a234098ec6...
+OK        fix-race-replay     153 events  head 656ee3415b8280a4...
+OK        planted             150 events  head 83a4402d5454b06f...
+verify: 8/8 runs intact
+pinned head hashes from trace.pins.json: all match
+--- ok (0.8s)
+=== test suite
+163 passed, 2 skipped in 121.82s (0:02:01)
+--- ok (122.7s)
+=== run the three-agent guard demo from scratch
+[#000] verifier     wait      waiting for an accepted edit
+[#001] investigator tests     36 passed, 4 failed
+[#001] investigator failure   tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up: AssertionError: assert Decimal('1.12') == Decimal('1.13')
+[#001] investigator failure   tests/test_lineitem.py::test_line_total_half_cent_rounds_up: AssertionError: assert Decimal('0.12') == Decimal('0.13')
+[#001] investigator failure   tests/test_lineitem.py::test_line_total_three_at_835_rounds_up: AssertionError: assert Decimal('2.50') == Decimal('2.51')
+[#001] investigator failure   tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice: AssertionError: assert Decimal('10.12') == Decimal('10.13')
+[#001] investigator graph     symbols executed by all 4 failing tests: ledger.lineitem.line_total, ledger.money.round_money, ledger.money.to_decimal
+[#009] patcher      accepted  ACCEPTED: ledger.lineitem.line_total edited. Dry run ran 14 graph-selected tests; all passed.
+[#009] verifier     found     accepted edit of ledger.lineitem.line_total at seq 9
+PASS  export -> replay into :memory: reproduces counts (139 nodes, 410 relationships) and checksum 2e5e1253b5f8...
+verify: 12/12 checks passed
+--- ok (10.4s)
+verify_all: all stages passed in a fresh clone
+```
+
+---
+
+## Earlier run (the first clean-clone acceptance, kept for the record)
+
 A fresh `git clone` of this repository from GitHub at commit `70be0b6`, a fresh Python virtual environment, then the commands a judge would run, in order. Recorded on Windows 11 with Python 3.12.10 and Relate 1.5.0 already on `PATH`. The text below is the raw output of that session, unedited.
 
 What it shows:
@@ -14,7 +69,8 @@ What it shows:
 
 The same flow also runs on Ubuntu, macOS and Windows in GitHub Actions on every push ([`ci.yml`](../.github/workflows/ci.yml)).
 
-```text### git clone https://github.com/kaushikkr-dev092005/blackbox-relate.git repo
+```text
+### git clone https://github.com/kaushikkr-dev092005/blackbox-relate.git repo
 70be0b6 Use the non-deprecated MCP client transport; final regenerated recording
 [exit -1]
 
