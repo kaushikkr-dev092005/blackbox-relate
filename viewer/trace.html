@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackbox.relate: causal event graph</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./trace.css">
+</head>
+<body class="trace">
+<div id="boot" class="boot">
+  <b>Loading the causal event graph&hellip;</b>
+  <p>If this does not go away, the page was probably opened as a file. Serve the folder over HTTP:
+  <code>python -m http.server 8000</code> in the repository root, then open <code>http://localhost:8000/viewer/trace.html</code>.</p>
+</div>
+<div id="error" class="error" hidden></div>
+
+<div id="main" class="app" hidden>
+  <nav id="rail" aria-label="views">
+    <a class="rail-btn" href="./index.html" data-tip="Act 1: the guard demo (prevent)" aria-label="Guard demo" id="navGuard"></a>
+    <button class="rail-btn on" data-mode="graph" data-tip="Causal graph: events and what each one depended on" aria-label="Causal graph"></button>
+    <button class="rail-btn" data-mode="hazards" data-tip="Hazards: stale reads, clobbers, loops, invented APIs" aria-label="Hazards"></button>
+    <button class="rail-btn" data-mode="waste" data-tip="Waste heatmap: what did not contribute" aria-label="Waste heatmap"></button>
+    <button class="rail-btn" data-mode="compare" data-tip="Fork split view: a replayed counterfactual next to the recording" aria-label="Fork split view"></button>
+    <button class="rail-btn" data-mode="ask" data-tip="Ask the graph: canned questions with their Cypher" aria-label="Ask the graph"></button>
+    <span class="grow"></span>
+    <button id="explToggle" class="rail-btn" data-tip="Collapse / expand explorer" aria-label="Toggle explorer" aria-expanded="true"></button>
+  </nav>
+
+  <aside id="explorer" aria-label="explorer">
+    <div class="ex-head"><b class="ex-title">Causal events</b></div>
+    <h5>RUN</h5>
+    <select id="runSel" aria-label="run"></select>
+    <div id="runInfo" class="runinfo"></div>
+    <h5>LAYERS</h5>
+    <div id="layers" class="chips"></div>
+    <h5>ASK THE GRAPH</h5>
+    <div id="askList" class="asklist"></div>
+    <h5>WASTE BY AGENT</h5>
+    <div id="wasteBars" class="wastebars"></div>
+  </aside>
+
+  <section id="stage" aria-label="event graph">
+    <div id="cyA" class="host on tcy"></div>
+    <div id="cyB" class="host tcy"></div>
+    <div id="cmpTagA" class="cmptag" hidden></div>
+    <div id="cmpTagB" class="cmptag" hidden></div>
+  </section>
+
+  <header id="topbar">
+    <div class="pillbar" id="pillLeft">
+      <span class="avatar r" aria-hidden="true">C</span>
+      <span id="runName" class="flight">run</span>
+      <span id="slicebadge" class="slicebadge mono">seq &lt;= 0</span>
+      <button id="cypherBtn" class="circ" data-tip="Ask the graph" aria-label="Ask the graph"></button>
+    </div>
+    <div class="pillbar" id="pillRight">
+      <span id="modeBadge" class="badge" data-tip="starting&hellip;" tabindex="0"><i class="live"></i><span class="b-short">Relate WASM 1.5.0</span><span class="b-full">starting&hellip;</span></span>
+    </div>
+  </header>
+
+  <section id="side" aria-label="inspector">
+    <button id="inspClose" class="x-btn" aria-label="Collapse inspector" title="Collapse inspector"></button>
+    <div id="preview" class="previewbox"></div>
+    <div class="subcard">
+      <nav id="tabs" role="tablist">
+        <button role="tab" data-tab="inspect" class="on">Event</button>
+        <button role="tab" data-tab="cone">Cone</button>
+        <button role="tab" data-tab="ask">Ask</button>
+        <button role="tab" data-tab="diff">Diff</button>
+      </nav>
+      <div class="panes">
+        <div id="pane-inspect" class="pane"></div>
+        <div id="pane-cone" class="pane" hidden></div>
+        <div id="pane-ask" class="pane" hidden></div>
+        <div id="pane-diff" class="pane" hidden></div>
+      </div>
+      <button id="cta" class="cta" type="button">Trace the causal cone</button>
+    </div>
+  </section>
+  <button id="inspOpen" class="insp-open" hidden aria-label="Open inspector">Inspector</button>
+
+  <div id="tools" aria-label="tools">
+    <div class="capsule">
+      <button id="toolSelect" class="tool on" data-tip="Clear highlight" aria-label="Clear highlight"></button>
+      <button id="zoomIn" class="tool" data-tip="Zoom in" aria-label="Zoom in"></button>
+      <button id="zoomOut" class="tool" data-tip="Zoom out" aria-label="Zoom out"></button>
+      <button id="fitBtn" class="tool" data-tip="Fit view" aria-label="Fit view"></button>
+    </div>
+    <div class="capsule">
+      <button id="prev" class="tool" data-tip="Previous event (left arrow)" aria-label="Previous event"></button>
+      <button id="next" class="tool" data-tip="Next event (right arrow)" aria-label="Next event"></button>
+    </div>
+  </div>
+
+  <section id="timeline" aria-label="timeline">
+    <div class="tl-controls">
+      <button id="play" class="dock-btn" title="play / pause (space)">Play</button>
+      <output id="tlabel" class="mono">t = 0</output>
+      <span id="health" class="health mono" title="the latest test run at or before t">no test run yet</span>
+      <span id="slicestat" class="slicestat mono"></span>
+      <button id="hazBtn" class="guard-btn" title="jump to the first hazard (h)"><span class="gd">&#9670;</span> Hazard</button>
+    </div>
+    <div class="tl-body">
+      <div id="lanewrap"><div id="lanes"></div><div id="playhead"></div></div>
+      <input id="slider" type="range" min="0" max="0" value="0" step="1" aria-label="time (seq)">
+    </div>
+  </section>
+</div>
+<div id="tip" role="tooltip" hidden></div>
+<script type="module" src="./trace.js"></script>
+</body>
+</html>

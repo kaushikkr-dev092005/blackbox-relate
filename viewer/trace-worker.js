@@ -116,10 +116,10 @@ function replay(doc) {
 const counts = () => ({ nodes: must("MATCH (n) RETURN count(n) AS c").rows[0].c, relationships: must("MATCH ()-[r]->() RETURN count(r) AS c").rows[0].c });
 
 const handlers = {
-  async open({ files, plain, expect, preferNative }) {
+  async open({ files, plain, expect, preferNative, reason: why = "" }) {
     await ready;
     if (db) { try { db.free(); } catch (_) { /* already freed */ } db = null; }
-    let reason = "";
+    let reason = why;
     if (preferNative && files) {
       try {
         db = await loadNative(files, "blackbox_trace");
@@ -133,9 +133,11 @@ const handlers = {
         reason = `native OPFS load failed (${err && err.message ? err.message : err}); replaying the JSON projection instead`;
         if (db) { try { db.free(); } catch (_) { /* ignore */ } db = null; }
       }
-    } else if (!preferNative) {
+    } else if (!preferNative && !reason) {
       reason = "native load not requested";
     }
+    // The caller sends the JSON projection only when the native load has already failed (it is 2.7 MB).
+    if (!plain) { const e = new Error("NEED_PLAIN"); e.reason = reason; throw e; }
     db = new RelateDb();
     replay(plain);
     const got = counts();

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from blackbox.store import open_store  # noqa: E402
-from blackbox.trace import fork, hazards, replay, verify  # noqa: E402
+from blackbox.trace import fork, hazards, replay, verify, waste  # noqa: E402
 from blackbox.trace.recorder import record  # noqa: E402
 from blackbox.trace.scenarios import SCENARIOS  # noqa: E402
 
@@ -55,6 +55,8 @@ def main() -> int:
     try:
         # materialise the hazards of the recorded run so the viewer and `blame` can read them from the graph
         tx(conn, lambda: hazards.materialise(conn, "planted", hazards.find(conn, "planted")))
+        # and each event's waste class, so the viewer's heatmap is a plain aggregation over the graph
+
         scenario = SCENARIOS["planted"]()
         for name, at, steps in COUNTERFACTUALS:
             tx(conn, lambda: fork.fork_run(conn, "planted", name, at))
@@ -65,6 +67,8 @@ def main() -> int:
             tx(conn, lambda: replay.commit_replay(conn, result, name, f"{name}-replay", "planted", at))
             print(f"{name}: tainted {taint['tainted_events']}, re-executed {result.reexecuted_events}/{result.recorded_total} "
                   f"({result.reexecuted_pct}%), reused {result.reused_events}")
+        for run_id in [r["id"] for r in (x.data() for x in conn.execute("MATCH (r:Run) RETURN r.id AS id ORDER BY id").fetchall())]:
+            tx(conn, lambda r=run_id: waste.materialise(conn, r))
         reports = verify.verify_store(conn)
         print(verify.render(reports))
         if not all(r.ok for r in reports):

@@ -1,0 +1,35 @@
+/* Causal event graph page: the shared design system lives in style.css; this file only adds what the trace view needs. */
+.trace #stage { background-image: radial-gradient(var(--grid) 1.25px, transparent 1.25px); background-size: 22px 22px; }
+.tcy { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.trace.compare #cyA { bottom: 50%; } .trace.compare #cyB { top: 50%; opacity: 1; visibility: visible; border-top: 1.25px dashed var(--ink); }
+.cmptag { position: absolute; z-index: 5; right: 12px; font: 600 11px var(--mono); background: #fff; border: var(--b); border-radius: 999px; padding: 3px 10px; pointer-events: none; }
+#cmpTagA { top: 66px; right: auto; left: calc(var(--l) - var(--rail) + 2px); } #cmpTagB { top: calc(50% + 8px); right: auto; left: calc(var(--l) - var(--rail) + 2px); }
+select#runSel { font: 600 12.5px var(--mono); }
+.runinfo { font: 11px/1.7 var(--mono); color: #3a3760; }
+.runinfo b { color: var(--ink); font-weight: 600; }
+.asklist { display: flex; flex-direction: column; gap: 4px; }
+.asklist button { text-align: left; border: var(--b); background: #fff; border-radius: 10px; padding: 6px 10px; font-weight: 600; font-size: 12.5px; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+.asklist button:hover { transform: translateY(-1px); box-shadow: 0 2px 0 var(--ink); }
+.asklist button.on { background: var(--ink); color: #fff; }
+.wastebars { display: flex; flex-direction: column; gap: 7px; }
+.wbar { font: 11px var(--mono); }
+.wbar .track { display: flex; height: 10px; border: var(--b); border-radius: 999px; overflow: hidden; margin-top: 2px; background: #fff; }
+.wbar .track i { display: block; height: 100%; }
+.c-contributing { background: #D5F5D6; } .c-no_op { background: #F8B9BD; } .c-reverted { background: #B5A8F7; } .c-unused { background: #EEF998; }
+.wlegend { display: flex; flex-wrap: wrap; gap: 6px 10px; font: 10.5px var(--mono); margin-top: 4px; }
+.wlegend i { display: inline-block; width: 9px; height: 9px; border: var(--b); border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.cypher { margin: 6px 0; }
+.cypher pre.block { max-height: 190px; }
+.note { font: 11px/1.5 var(--sans); color: var(--muted); }
+.kvs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.kvs div { border: var(--b); border-radius: 10px; padding: 6px 8px; background: #fff; }
+.kvs small { display: block; font: 600 9.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.kvs b { font: 700 16px var(--mono); }
+.tick.haz { background: var(--crimson); border-radius: 2px; transform: rotate(45deg); }
+.tick.w { background: var(--lav); } .tick.t { background: #fff; } .tick.tf { background: var(--coral); } .tick.c { background: var(--lime-deep); }
+.dock-agents .name { text-transform: none; }
+@media (max-width: 900px) { .trace #stage { height: 62vh; } .trace.compare #cyA { bottom: 50%; } }
+
+.trace #explorer { overflow: auto; gap: 4px; }
+.trace #explorer h5 { margin: 8px 0 2px; }
+.trace #explorer .ex-head { flex: none; }

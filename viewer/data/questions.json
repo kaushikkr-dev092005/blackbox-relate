@@ -1,0 +1,87 @@
+{
+ "questions": [
+  {
+   "id": "who-broke-build",
+   "title": "Who broke the build?",
+   "about": "Walks from the run's last test run back to the file writes it depends on, ranked by what the graph already records against each write: how many other writes it clobbered and whether it was itself clobbered. A heuristic over recorded evidence, not a verdict.",
+   "cypher": "\nMATCH (fin:Event {run: $run, kind: 'test_run'}) WITH fin ORDER BY fin.seq DESC LIMIT 1\nMATCH p = SHORTEST 1 (fin)-[:DERIVED_FROM]->+(w:Event {kind: 'file_write'})\nOPTIONAL MATCH (w)-[c:CLOBBERED]->(lost:Event)\nWITH fin, w, length(p) AS hops, count(DISTINCT lost) AS clobbers\nOPTIONAL MATCH (winner:Event)-[:CLOBBERED]->(w)\nWITH fin, w, hops, clobbers, count(DISTINCT winner) AS was_clobbered\nOPTIONAL MATCH (w)-[:WROTE]->(v:FileVersion)\nRETURN w.seq AS seq, w.agent AS agent, v.path AS file, hops, clobbers, was_clobbered, fin.seq AS last_test_run\nORDER BY clobbers DESC, was_clobbered DESC, hops, seq",
+   "params": {
+    "run": "$run"
+   },
+   "highlight": "seq"
+  },
+  {
+   "id": "blast-radius",
+   "title": "What is the blast radius of event N?",
+   "about": "Every event that depends, directly or through any chain, on event N. Reachability by shortest path.",
+   "cypher": "\nMATCH (t:Event {run: $run, seq: $seq})\nMATCH p = SHORTEST 1 (t)<-[:DERIVED_FROM]-+(d:Event)\nRETURN d.seq AS seq, d.kind AS kind, d.agent AS agent, d.name AS name, length(p) AS hops\nORDER BY seq",
+   "params": {
+    "run": "$run",
+    "seq": 57
+   },
+   "highlight": "seq"
+  },
+  {
+   "id": "stale-reads",
+   "title": "Which reads were stale?",
+   "about": "An agent read a file version, another agent then replaced it, and the first agent later wrote the file from that old read.",
+   "cypher": "MATCH (r:Event {run: $run, kind: 'file_read'})-[:READ]->(old:FileVersion)<-[:SUPERSEDES]-(lost:FileVersion)<-[:WROTE]-(w:Event)\nMATCH (ed:Event {run: $run, kind: 'file_write'})-[:WROTE]->(out:FileVersion)\nWHERE ed.agent = r.agent AND w.agent <> r.agent AND old.path = out.path\n  AND r.seq < w.seq AND w.seq < ed.seq\n  AND EXISTS { (ed)-[:DERIVED_FROM*1..8]->(r) }\nOPTIONAL MATCH (out)-[:SUPERSEDES]->(replaced:FileVersion)\nWITH r, old, lost, w, ed, out, replaced, (ed.seq - w.seq) AS lag\nRETURN DISTINCT r.seq AS read_seq, r.agent AS reader, r.step AS read_step, old.id AS stale_version,\n       w.seq AS overwritten_at, w.agent AS other_agent, lost.id AS lost_version,\n       ed.seq AS write_seq, out.id AS clobbering_version, (replaced.id = lost.id) AS overwrote_it, lag\nORDER BY read_seq",
+   "params": {
+    "run": "$run"
+   },
+   "highlight": "read_seq,overwritten_at,write_seq"
+  },
+  {
+   "id": "waste",
+   "title": "How much work was wasted?",
+   "about": "Events by agent and class: contributing (upstream of the final outcome), no_op, reverted, unused. Classes come from `blackbox waste`; tokens and cost are not recorded (the agents are scripted).",
+   "cypher": "\nMATCH (e:Event {run: $run})\nRETURN e.agent AS agent, e.waste AS class, count(*) AS events,\n       sum(CASE WHEN e.kind = 'tool_call' THEN 1 ELSE 0 END) AS tool_calls,\n       round(sum(coalesce(e.duration_ms, 0.0))) AS ms\nORDER BY agent, class",
+   "params": {
+    "run": "$run"
+   },
+   "highlight": null
+  },
+  {
+   "id": "loops",
+   "title": "Which agent is stuck in a loop?",
+   "about": "The same agent making the same failing call and getting the same failing result at least `$min` times.",
+   "cypher": "MATCH (e:Event {run: $run, kind: 'error'})\nWITH e.agent AS agent, e.call_hash AS call, e.payload_hash AS error, collect(e.seq) AS seqs, count(*) AS n\nWHERE n >= $min\nRETURN agent, call, error, n, seqs ORDER BY seqs[0]",
+   "params": {
+    "run": "$run",
+    "min": 3
+   },
+   "highlight": "seqs"
+  },
+  {
+   "id": "hallucinated-api",
+   "title": "Which API did an agent invent?",
+   "about": "A name the runtime reported missing, and the first write that introduced a call to it.",
+   "cypher": "MATCH (err:Event {run: $run, kind: 'error'}) WHERE err.payload CONTAINS 'has no attribute'\nWITH min(err.seq) AS first_error, count(*) AS errors,\n     split(split(err.payload, 'has no attribute \\'')[1], '\\'')[0] AS missing\nMATCH (w:Event {run: $run, kind: 'file_write'})-[:WROTE]->(v:FileVersion) WHERE v.content CONTAINS (missing + '(')\nRETURN missing, first_error, errors, collect(DISTINCT w.agent) AS agents, collect(DISTINCT v.id) AS versions,\n       min(w.seq) AS introduced_at\nORDER BY first_error",
+   "params": {
+    "run": "$run"
+   },
+   "highlight": "introduced_at"
+  },
+  {
+   "id": "commit-depends-on",
+   "title": "What does the final commit depend on?",
+   "about": "The ancestor cone of the last commit, counted per agent.",
+   "cypher": "\nMATCH (c:Event {run: $run, kind: 'commit'}) WITH c ORDER BY c.seq DESC LIMIT 1\nMATCH p = SHORTEST 1 (c)-[:DERIVED_FROM]->+(a:Event)\nRETURN a.agent AS agent, count(*) AS ancestors, min(length(p)) AS nearest, max(length(p)) AS farthest\nORDER BY ancestors DESC",
+   "params": {
+    "run": "$run"
+   },
+   "highlight": null
+  }
+ ],
+ "cones": {
+  "ancestors": "\nMATCH (t:Event {run: $run, seq: $seq})\nMATCH p = SHORTEST 1 (t)-[:DERIVED_FROM]->+(a:Event)\nRETURN a.seq AS seq, a.kind AS kind, a.agent AS agent, a.name AS name, length(p) AS hops\nORDER BY seq",
+  "descendants": "\nMATCH (t:Event {run: $run, seq: $seq})\nMATCH p = SHORTEST 1 (t)<-[:DERIVED_FROM]-+(d:Event)\nRETURN d.seq AS seq, d.kind AS kind, d.agent AS agent, d.name AS name, length(p) AS hops\nORDER BY seq"
+ },
+ "diffs": {
+  "align": "\nMATCH (a:Event {run: $a})\nOPTIONAL MATCH (b:Event {run: $b, ekey: a.ekey})\nWITH a, b WHERE b IS NULL OR a.payload_hash <> b.payload_hash\nRETURN a.ekey AS ekey, a.seq AS a_seq, b.seq AS b_seq, a.kind AS kind, a.agent AS agent,\n       CASE WHEN b IS NULL THEN 'removed' ELSE 'changed' END AS change, a.status AS a_status, b.status AS b_status\nORDER BY coalesce(b.seq, a.seq)",
+  "added": "\nMATCH (b:Event {run: $b})\nWHERE NOT EXISTS { MATCH (a:Event {run: $a, ekey: b.ekey}) }\nRETURN b.ekey AS ekey, b.seq AS b_seq, b.kind AS kind, b.agent AS agent, b.status AS b_status ORDER BY b_seq",
+  "same_count": "\nMATCH (a:Event {run: $a}), (b:Event {run: $b, ekey: a.ekey}) WHERE a.payload_hash = b.payload_hash\nRETURN count(a) AS n",
+  "test_flips": "\nMATCH (ea:Event {run: $a, kind: 'test_run'}) WITH max(ea.seq) AS sa\nMATCH (eb:Event {run: $b, kind: 'test_run'}) WITH sa, max(eb.seq) AS sb\nMATCH (:Event {run: $a, seq: sa})-[ta:TRIGGERED]->(xa:Test)\nMATCH (:Event {run: $b, seq: sb})-[tb:TRIGGERED]->(xb:Test {run: $b, nodeid: xa.nodeid})\nWHERE ta.result <> tb.result\nRETURN xa.nodeid AS test, ta.result AS before, tb.result AS after ORDER BY test"
+ },
+ "base_run": "\nMATCH (r:Run {id: $run})-[:FORKED_FROM*1..3]->(p:Run {kind: 'recorded'})\nRETURN p.id AS base"
+}

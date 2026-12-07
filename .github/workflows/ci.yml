@@ -58,14 +58,19 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Embedding parity (JavaScript vs Python vectors)
         run: node viewer/test/embedding.test.mjs
-      - name: Browser suite against the repository layout
+      - name: Browser suite against the repository layout (guard viewer)
         run: node viewer/test/browser.test.mjs
         env:
           CHROME_PATH: /usr/bin/google-chrome
-      - name: Browser suite against the assembled Pages site
+      - name: Browser suite for the causal event graph (native store in Relate WASM)
+        run: node viewer/test/trace.test.mjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+      - name: Browser suites against the assembled Pages site
         run: |
           python scripts/build_site.py _site
           node viewer/test/browser.test.mjs "$PWD/_site"
+          node viewer/test/trace.test.mjs "$PWD/_site"
         env:
           CHROME_PATH: /usr/bin/google-chrome
           SITE: "1"

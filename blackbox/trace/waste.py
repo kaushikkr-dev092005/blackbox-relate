@@ -101,6 +101,18 @@ def analyse(conn, run: str) -> dict:
     return {"run": run, "roots": roots, "events": out, "total": len(out)}
 
 
+def materialise(conn, run: str, res: dict | None = None) -> dict:
+    """Write each event's waste class onto the event (`e.waste`), so the viewer can aggregate it with plain Cypher.
+
+    The classification is exactly `analyse`'s; this only stores it. Run inside the caller's transaction. Idempotent.
+    """
+    res = res or analyse(conn, run)
+    for cls in ("contributing", "no_op", "reverted", "unused"):
+        seqs = [e["seq"] for e in res["events"] if e["class"] == cls]
+        conn.execute("MATCH (e:Event {run: $run}) WHERE e.seq IN $seqs SET e.waste = $cls", {"run": run, "seqs": seqs, "cls": cls})
+    return res
+
+
 def summarise(res: dict) -> dict:
     by_agent: dict[str, dict] = {}
     totals = {"events": 0, "tool_calls": 0, "duration_ms": 0.0, "bytes": 0}

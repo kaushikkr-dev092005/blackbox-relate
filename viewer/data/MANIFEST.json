@@ -1,14 +1,16 @@
 {
  "source": "stores/trace.rl",
- "source_sha256": "8eb783c064c959b272be2d149a7a28e4daf87561a20124b9d52d3d7099225f21",
+ "source_sha256": "8e4c50b6e7b67079ac5558935235b663721c29064aa23e28310e31172932c305",
  "native_sha256": {
-  "graph.json": "e4186eb5017961b0013519d4d9c642c32ae8bc7a72174bf88ed4d99d981c2dcb",
-  "manifest.json": "dd3c62ba6cf31ae0e80493861e6cb7fce3a78bca67d137b57868ec6708e6ed2c",
+  "graph.json": "59a646df66c9f7e2d31be4a50b4d167c480d0ad319f566e6e34a669b0a34954c",
+  "manifest.json": "e3cfe73542efa76dc2af78204e2a204d7ac335a8aacd22a3c96d9b36b5d6a6a5",
   "schema.cypher": "61fba63dc8147e62470515bb83487b1824a8c2a8f6ca4119b34c5b11cec50cb3"
  },
  "plain": {
   "counts": 1793,
-  "checksum": "83d6b4e96b1104589fd333cda4180a9976a3adfe26751354861f746d1f7ebe01"
+  "relationships": 9227,
+  "checksum": "02ce8b0ad6c643a055a75b4338336e0fe16451fdfc3491d6d1f63fe800fcff15"
  },
+ "questions_sha256": "aaf7e54bd86575aad33d6fadbe12575b3f4615c67548c6e7109c7ca87417c657",
  "relate_wasm": "1.5.0"
 }

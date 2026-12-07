@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 from blackbox import relatecli  # noqa: E402
 from blackbox.export import FORMAT, checksum, counts, read_graph  # noqa: E402
 from blackbox.store import open_store  # noqa: E402
+from blackbox.trace import questions  # noqa: E402
 
 STORE = ROOT / "stores" / "trace.rl"
 OUT = ROOT / "viewer" / "data"
@@ -62,18 +63,26 @@ def plain(out: Path) -> dict:
         conn.close()
     doc = {"format": FORMAT, "source": "stores/trace.rl", "counts": counts(graph), "checksum": checksum(graph), **graph}
     (out / "trace.graph.json").write_text(json.dumps(doc, separators=(",", ":"), ensure_ascii=False), encoding="utf-8", newline="\n")
-    return {"counts": doc["counts"]["nodes"], "checksum": doc["checksum"]}
+    return {"counts": doc["counts"]["nodes"], "relationships": doc["counts"]["relationships"], "checksum": doc["checksum"]}
+
+
+def ask(out: Path) -> str:
+    """The canned "Ask the graph" questions, exactly as the Python tests run them."""
+    text = json.dumps({"questions": questions.QUESTIONS, "cones": questions.CONES, "diffs": questions.DIFFS, "base_run": questions.BASE_RUN}, indent=1, ensure_ascii=False) + "\n"
+    (out / "questions.json").write_text(text, encoding="utf-8", newline="\n")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     hashes = native(OUT)
     info = plain(OUT)
+    qhash = ask(OUT)
     manifest = {"source": "stores/trace.rl", "source_sha256": hashlib.sha256(STORE.read_bytes()).hexdigest(), "native_sha256": hashes,
-                "plain": info, "relate_wasm": "1.5.0"}
+                "plain": info, "questions_sha256": qhash, "relate_wasm": "1.5.0"}
     (OUT / "MANIFEST.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {OUT.relative_to(ROOT)}: native store ({sum((OUT / 'native' / n).stat().st_size for n in hashes) // 1024} KB), "
-          f"trace.graph.json, MANIFEST.json")
+          f"trace.graph.json, questions.json, MANIFEST.json")
     return 0
 
 

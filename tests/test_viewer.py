@@ -72,3 +72,14 @@ def test_browser_suite_in_real_chrome_over_python_http_server():
     if proc.returncode == 77:
         pytest.skip(proc.stdout.strip())
     assert proc.returncode == 0, proc.stdout + proc.stderr
+
+@pytest.mark.slow
+@pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+def test_causal_event_graph_browser_suite_in_real_chrome():
+    if not (REPO / "viewer" / "test" / "node_modules").exists():
+        pytest.skip("run `npm install` in viewer/test to enable the browser tests")
+    proc = subprocess.run(["node", str(REPO / "viewer" / "test" / "trace.test.mjs")], capture_output=True, text=True,
+                          timeout=600, env={**os.environ, "PYTHON": sys.executable})
+    if proc.returncode == 77:
+        pytest.skip(proc.stdout.strip())
+    assert proc.returncode == 0, proc.stdout + proc.stderr
