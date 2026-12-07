@@ -27,6 +27,18 @@ All **work** in 1.5.0 on a 600-event / ~1,200-edge `DERIVED_FROM` graph (millise
 
 Not available in Cypher: a SHA-256 function. Event hashes are computed in Python and stored as properties.
 
+### 1a. Cones: use `SHORTEST 1`, not an unbounded `*` (found in Phase 2)
+
+On the 150-event planted run, `MATCH (c:Event {kind:'commit'})-[:DERIVED_FROM*1..N]->(a)` enumerates **paths**, and the number of paths roughly doubles with each extra hop:
+
+| N | paths | N | paths |
+|---|---|---|---|
+| 4 | 124 | 10 | 2,384 |
+| 6 | 386 | 12 | 5,357 |
+| 8 | 1,020 | 14 | 11,387 |
+
+An unbounded `-[:DERIVED_FROM*]->` on the same graph did not return within two minutes. The same 135 ancestors come back instantly (0.00 s) from the reachability forms `MATCH p = SHORTEST 1 (t)-[:DERIVED_FROM]->+(a)` and `-[:DERIVED_FROM]->{1,40}` with `count(DISTINCT a)`. Rule for this project: **cones and blast radius use `SHORTEST 1 ... ->+`; a bounded `*1..N` is only used to test a specific pattern (stale read, depth at most 8).** `tests/trace/test_phase2.py` guards this.
+
 ## 2. Transactions
 
 - Explicit transactions on the Python connection work: `autocommit = False`, `commit()`, `rollback()`. Rollback discards writes; reads inside a transaction see its own writes.
