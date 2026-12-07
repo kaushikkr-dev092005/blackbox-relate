@@ -29,6 +29,27 @@ def test_site_build_layout_for_github_pages(tmp_path):
     assert (out / "vendor" / "relate-wasm" / "relate_bg.wasm").is_file()
 
 
+def test_site_urls_are_stamped_with_one_content_hash_so_cached_files_cannot_mix_across_deploys(tmp_path):
+    """GitHub Pages sends max-age=600; without this a stale style.css can be paired with a new index.html."""
+    import re
+    import build_site
+    out = build_site.build(tmp_path / "site")
+    html = (out / "index.html").read_text(encoding="utf-8")
+    versions = set(re.findall(r"\?v=([0-9a-f]{10})", html))
+    assert len(versions) == 1
+    version = versions.pop()
+    for ref in ("./style.css", "./app.js"):
+        assert f"{ref}?v={version}" in html
+    for name in ("app.js", "iso.js", "db.js"):
+        text = (out / name).read_text(encoding="utf-8")
+        assert set(re.findall(r"\?v=([0-9a-f]{10})", text)) == {version}, name
+        assert not re.search(r"""["']\./[A-Za-z0-9_-]+\.(js|json|css)["']""", text), f"{name} still has an unstamped first-party URL"
+    assert "./vendor/relate-wasm/relate.js" in (out / "worker.js").read_text(encoding="utf-8")  # vendored files keep plain paths
+    # the stamp is a pure function of the content: building twice gives the same version
+    again = build_site.build(tmp_path / "site2")
+    assert f"?v={version}" in (again / "index.html").read_text(encoding="utf-8")
+
+
 def test_graph_json_next_to_the_viewer_is_current_with_the_recording():
     from blackbox.export import export_graph_json
     flight = REPO / "stores" / "demo-flight.rl"
