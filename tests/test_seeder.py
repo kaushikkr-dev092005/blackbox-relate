@@ -10,7 +10,7 @@ INVARIANT_TEST = "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cen
 
 
 def test_ast_graph_resolves_known_calls():
-    g = build_code_graph(REPO / "demo-target.orig")
+    g = build_code_graph(REPO / "demo-target")
     assert ("ledger.tax.tax_amount", "ledger.money.round_money") in g.calls
     assert ("ledger.lineitem.line_total", "ledger.money.round_money") in g.calls
     assert g.calls[("ledger.invoice.Invoice.subtotal", "ledger.lineitem.LineItem.amount")]["resolution"] == "unique-method"
@@ -19,7 +19,7 @@ def test_ast_graph_resolves_known_calls():
 
 
 def test_ast_graph_hops_match_demo_story():
-    g = build_code_graph(REPO / "demo-target.orig")
+    g = build_code_graph(REPO / "demo-target")
     assert g.hops("ledger.money.round_money", "ledger.tax.tax_amount") == 1
     assert g.hops("ledger.lineitem.line_total", "ledger.tax.tax_amount") == 2
 

@@ -5,7 +5,6 @@ Exits non-zero if any criterion fails.
 """
 from __future__ import annotations
 
-import filecmp
 import shutil
 import sys
 import tempfile
@@ -17,8 +16,7 @@ sys.path.insert(0, str(ROOT))
 from blackbox.astgraph import build_code_graph  # noqa: E402
 from blackbox.targetrun import run_pytest  # noqa: E402
 
-TARGET = ROOT / "demo-target"
-PRISTINE = ROOT / "demo-target.orig"
+PRISTINE = ROOT / "demo-target"  # git-tracked, never edited by `demo` (it works on a copy)
 
 # The two candidate fixes, expressed as exact source edits.
 OBVIOUS_FIX = ("ledger/money.py",
@@ -55,18 +53,10 @@ def module_of(nodeid: str) -> str:
     return nodeid.split("::")[0]
 
 
-def same_tree(a: Path, b: Path) -> bool:
-    cmp = filecmp.dircmp(a, b, ignore=["__pycache__", ".pytest_cache"])
-    if cmp.left_only or cmp.right_only or cmp.diff_files or cmp.funny_files:
-        return False
-    return all(same_tree(a / d, b / d) for d in cmp.common_dirs)
-
-
 def main() -> int:
-    check(PRISTINE.is_dir(), "pristine copy demo-target.orig/ exists")
+    check(PRISTINE.is_dir(), "demo-target/ exists")
     if not PRISTINE.is_dir():
         return 1
-    check(same_tree(PRISTINE, TARGET), "demo-target/ matches demo-target.orig/ (working tree is reset)")
 
     with tempfile.TemporaryDirectory(prefix="bbx-verify-") as tmpname:
         tmp = Path(tmpname)

@@ -16,3 +16,4 @@ The builder received one long brief, "BUILD PROMPT: Blackbox.relate": a flight r
 ## Log
 - 2026-12-07: "Start with S1 now. When S1 to S6 are done, post a short summary of the decisions and then begin M1." Spikes S1 to S6 executed; see `docs/SPIKES.md`.
 - 2026-12-07: "YES CREATE THE REPO" then "YES PROCEED AHEAD WITH M1" (confirmations: public repo lackbox-relate with topics elate and elate-neo4j-hackathon; proceed with M1). M1 built: hand-written demo target (demo-target/, 40 tests, 4 failing), scripts/verify_target.py, AST + per-test-coverage seeder.
+- 2026-12-07: "yes proceed ahead" (go-ahead for M2). M2 built: gateway (single writer, global seq, explicit transactions, STALE_BASE and INVARIANT_BREACH guard), MCP HTTP server with bearer token, three scripted agent processes, demo, serve, eplay, guard/MCP/concurrency tests.

@@ -10,14 +10,14 @@ Downloaded `install.ps1`, read it (signed SHA256SUMS chain, installs to `%LOCALA
 
 ## S3 Vector
 Working syntax (verified; `SEARCH` clause, not the older `db.index.vector.queryNodes`):
-```
+``
 CREATE VECTOR INDEX inc_emb IF NOT EXISTS FOR (i:Inc) ON (i.embedding) WITH [i.kind]
   OPTIONS {indexConfig: {`vector.dimensions`: 8, `vector.similarity_function`: 'cosine'}}
 MATCH (i:Inc)
 SEARCH i IN (VECTOR INDEX inc_emb FOR $q WHERE i.kind = 'even' LIMIT 2) SCORE AS score
 OPTIONAL MATCH (i)-[:FIXED_BY]->(f)
 RETURN i.id, score, f.id ORDER BY score DESC
-```
+``
 Vectors are stored with `vector($list, N, FLOAT32)`. The query vector may also be a stored list property (`FOR t.e`), which is what Q4 needs for `stack_embedding`. The pre-filter may only name properties listed in the index's `WITH [...]`. Scores are rebounded cosine in [0,1] (orthogonal = 0.5). Search is an exact scan, not ANN; say so in the README. It also works inside the WASM build.
 
 ## S4 Paths
@@ -31,5 +31,13 @@ Static page + dedicated module worker importing `@relate/relate-wasm` 1.5.0, rep
 
 ## Other facts learned
 - A unique constraint cannot coexist with a plain index on the same label and property; use `CREATE CONSTRAINT ... REQUIRE s.id IS UNIQUE` alone, or an index alone.
-- MCP Python SDK installed as `mcp` 2.3.0; `coverage` 7.18.0; `pytest` 9.1.1.
+- `coverage` 7.18.0; `pytest` 9.1.1.
 - `npm` is blocked by PowerShell execution policy on this machine; use `npm.cmd`.
+
+## M2 findings
+- **MCP SDK pin.** `pip install mcp` pulled 2.3.0, a new major with a different server API (`MCPServer`, `httpx2`). I pinned `mcp==1.30.0` (the `FastMCP` API and `streamablehttp_client`). Bearer auth is a small ASGI middleware around `streamable_http_app()`; uvicorn runs in a background thread.
+- **Windows event loop.** uvicorn's default Proactor loop prints `ConnectionResetError` tracebacks whenever a client socket closes. Passing `loop="none"` and setting the selector policy before the thread starts removes them. Agents set the same policy.
+- **`length(p)` over a path that continues past `n`** counts every hop. For hop counts use `MATCH p = (s)-[:CALLS]-{0,k}(n) WITH n, min(length(p)) AS hops` and join invariants afterwards.
+- **Transactions.** `conn.autocommit = False` + `commit()`/`rollback()` is used for every write tool; reads run with `autocommit=False` and are always rolled back, plus a keyword check and a write-counter check, so `read_cypher` cannot change the graph. A transaction sees its own writes.
+- **Live follow verified.** A `relate --read-only=live` process saw the gateway's writes on a directory store; a second `relate` writer got exit 5. The committed `.rl` is made by `relate clone` after the gateway closes the directory store.
+- **Working copy.** `demo` edits `runs/work/demo-target`, a git-ignored copy; `demo-target/` is the pristine, committed source (the earlier separate `demo-target.orig/` was dropped).

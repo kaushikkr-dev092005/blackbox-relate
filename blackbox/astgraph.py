@@ -83,7 +83,7 @@ def _module_name(rel: Path) -> str:
     return ".".join(parts)
 
 
-def _hash(node: ast.AST) -> str:
+def node_hash(node: ast.AST) -> str:
     return hashlib.sha256(ast.unparse(node).encode("utf-8")).hexdigest()[:16]
 
 
@@ -115,20 +115,20 @@ def build_code_graph(root: Path | str, package: str = "ledger") -> CodeGraph:
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 s = SymbolInfo(f"{mod}.{node.name}", f"{mod}.{node.name}", "function", _signature(node),
-                               relpath, node.lineno, node.end_lineno or node.lineno, _hash(node), mod)
+                               relpath, node.lineno, node.end_lineno or node.lineno, node_hash(node), mod)
                 graph.symbols.append(s)
                 by_qname[s.qname] = s
             elif isinstance(node, ast.ClassDef):
                 cq = f"{mod}.{node.name}"
                 cs = SymbolInfo(cq, cq, "class", _signature(node), relpath, node.lineno,
-                                node.end_lineno or node.lineno, _hash(node), mod)
+                                node.end_lineno or node.lineno, node_hash(node), mod)
                 graph.symbols.append(cs)
                 by_qname[cq] = cs
                 for sub in node.body:
                     if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
                         mq = f"{cq}.{sub.name}"
                         ms = SymbolInfo(mq, mq, "method", _signature(sub), relpath, sub.lineno,
-                                        sub.end_lineno or sub.lineno, _hash(sub), mod, owner_class=cq)
+                                        sub.end_lineno or sub.lineno, node_hash(sub), mod, owner_class=cq)
                         graph.symbols.append(ms)
                         by_qname[mq] = ms
                         class_methods[cq][sub.name] = ms

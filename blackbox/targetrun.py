@@ -53,3 +53,39 @@ def run_pytest(root: Path | str, selectors: list[str] | None = None, timeout: fl
         if kind == "passed":
             result.passed = int(count)
     return result
+
+
+_HEADER = re.compile(r"^_{3,} (.+?) _{3,}$")
+_ADDR = re.compile(r"0x[0-9a-fA-F]{6,}")
+
+
+def _clean(text: str) -> str:
+    """Make failure text reproducible across machines: no memory addresses, forward slashes."""
+    return _ADDR.sub("0x...", text).replace("\\", "/")
+
+def parse_failures(output: str) -> dict[str, dict]:
+    """Map failing node id -> {"message", "stack"} from `pytest --tb=short -rf` output."""
+    names: dict[str, str] = {}  # short test name -> node id
+    for line in output.splitlines():
+        m = _FAIL_LINE.match(line.strip())
+        if m and m.group(1) == "FAILED":
+            names[m.group(2).split("::")[-1]] = m.group(2)
+    blocks: dict[str, list[str]] = {}
+    current = None
+    for line in output.splitlines():
+        h = _HEADER.match(line)
+        if h:
+            current = h.group(1).split(".")[-1]
+            blocks[current] = []
+            continue
+        if line.startswith("=") and "short test summary" in line:
+            current = None
+        if current is not None and not line.startswith("="):
+            blocks[current].append(line)
+    result: dict[str, dict] = {}
+    for short, nodeid in names.items():
+        body = blocks.get(short, [])
+        errs = [ln[1:].strip() for ln in body if ln.startswith("E ")]
+        result[nodeid] = {"message": _clean(" | ".join(errs[:2]) or "test failed"),
+                          "stack": _clean("\n".join(body).strip())}
+    return result
