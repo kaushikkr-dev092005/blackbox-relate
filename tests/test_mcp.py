@@ -3,7 +3,7 @@ import json
 
 import httpx
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+from mcp.client.streamable_http import streamable_http_client
 
 from blackbox.mcp_server import GatewayServer
 
@@ -16,7 +16,8 @@ def test_http_gateway_requires_the_bearer_token_and_serves_tools(gw):
         assert httpx.post(server.url, json={}, headers={"Authorization": "Bearer wrong"}).status_code == 401
 
         async def go():
-            async with streamablehttp_client(server.url, headers={"Authorization": f"Bearer {server.token}"}) as (r, w, _):
+            headers = {"Authorization": f"Bearer {server.token}"}
+            async with httpx.AsyncClient(headers=headers) as http, streamable_http_client(server.url, http_client=http) as (r, w, _):
                 async with ClientSession(r, w) as s:
                     await s.initialize()
                     names = {t.name for t in (await s.list_tools()).tools}

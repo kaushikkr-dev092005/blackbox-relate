@@ -12,7 +12,8 @@ from contextlib import AsyncExitStack
 from dataclasses import dataclass
 
 from mcp import ClientSession
-from mcp.client.streamable_http import streamablehttp_client
+import httpx
+from mcp.client.streamable_http import streamable_http_client
 
 logging.getLogger().setLevel(logging.WARNING)
 THINK_TIME = float(os.environ.get("BLACKBOX_THINK_TIME", "0.35"))
@@ -57,8 +58,9 @@ class Client:
         self.head_seq = 0
 
     async def __aenter__(self) -> "Client":
-        read, write, _ = await self._stack.enter_async_context(
-            streamablehttp_client(self.url, headers={"Authorization": f"Bearer {self._token}"}))
+        http = await self._stack.enter_async_context(
+            httpx.AsyncClient(headers={"Authorization": f"Bearer {self._token}"}, timeout=httpx.Timeout(60.0, read=300.0)))
+        read, write, _ = await self._stack.enter_async_context(streamable_http_client(self.url, http_client=http))
         self.session = await self._stack.enter_async_context(ClientSession(read, write))
         await self.session.initialize()
         return self
