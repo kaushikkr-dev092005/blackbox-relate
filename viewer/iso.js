@@ -95,7 +95,7 @@ export class IsoView {
       const poly = [proj(g0, gy - 0.55), proj(g1, gy - 0.55), proj(g1, gy + 0.55), proj(g0, gy + 0.55)];
       const tone = gy === 0 ? "#D9DDE8" : gy === 1 ? "#CFC6FB" : "#B4E7B6";
       return `<polygon class="lane" points="${pts(poly.map((p) => [p.x, p.y + D + 6]))}" fill="${tone}" fill-opacity=".28" stroke="${tone}" stroke-width="1.25"/>` +
-        `<text class="lane-cap" data-x="${r1(poly[1].x + 12)}" data-y="${r1(poly[1].y + D - 2)}">${esc(a)}</text>`;
+        `<text class="lane-cap" data-x="${r1((poly[2].x + poly[3].x) / 2)}" data-y="${r1((poly[2].y + poly[3].y) / 2 + D + 22)}">${esc(a)}</text>`;
     }).join("");
     const ghosts = steps.map((s) => { const p = this.pos.get(s.seq);
       return `<polygon class="ghost" points="${pts([[p.x, p.y + D - H], [p.x + W, p.y + D], [p.x, p.y + D + H], [p.x - W, p.y + D]])}"/>`; }).join("");
@@ -233,7 +233,7 @@ export class IsoView {
     for (const g of this.gates) { rects.push({ x0: (g.mid.x - 16) * k, x1: (g.mid.x + 16) * k, y0: (g.mid.y - 16) * k, y1: (g.mid.y + 16) * k });
       rects.push({ x0: (g.prism.x - 34) * k, x1: (g.prism.x + 34) * k, y0: (g.prism.y - 36) * k, y1: (g.prism.y + 48) * k }); }
     const fr = this.free(), fx0 = this.cam.x * k + fr.l + 4, fx1 = this.cam.x * k + fr.l + fr.w - 4, fy0 = this.cam.y * k + fr.t + 4, fy1 = this.cam.y * k + fr.t + fr.h - 4;
-    this.svg.querySelectorAll(".lane-cap").forEach((el) => { const x = Number(el.dataset.x) * k; rects.push({ x0: x, x1: x + el.textContent.length * 8 + 8, y0: Number(el.dataset.y) * k - 14, y1: Number(el.dataset.y) * k + 4 }); });
+    this.svg.querySelectorAll(".lane-cap").forEach((el) => { const x = Number(el.dataset.x) * k, hw = el.textContent.length * 4.2 + 6; rects.push({ x0: x - hw, x1: x + hw, y0: Number(el.dataset.y) * k - 14, y1: Number(el.dataset.y) * k + 4 }); });
     const place = (el, cx, cy, w, h, cands, keepRect = true) => {
       let best = null;
       for (const [dx, dy] of cands) {

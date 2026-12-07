@@ -308,3 +308,4 @@ table.res td:hover { white-space: normal; word-break: break-word; max-width: 60c
 [hidden] { display: none !important; }
 .iso.sparse .lab:not(.guard):not(.gatelab):not(.on) { opacity: 0; }
 .iso.sparse .step:hover ~ .labels { }
+.iso .lane-cap { text-anchor: middle; }
