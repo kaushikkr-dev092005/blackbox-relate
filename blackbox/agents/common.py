@@ -59,7 +59,8 @@ class Client:
 
     async def __aenter__(self) -> "Client":
         http = await self._stack.enter_async_context(
-            httpx.AsyncClient(headers={"Authorization": f"Bearer {self._token}"}, timeout=httpx.Timeout(60.0, read=300.0)))
+            httpx.AsyncClient(trust_env=httpx.URL(self.url).host not in {"127.0.0.1", "::1", "localhost"},
+                              headers={"Authorization": f"Bearer {self._token}"}, timeout=httpx.Timeout(60.0, read=300.0)))
         read, write, _ = await self._stack.enter_async_context(streamable_http_client(self.url, http_client=http))
         self.session = await self._stack.enter_async_context(ClientSession(read, write))
         await self.session.initialize()

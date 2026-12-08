@@ -459,7 +459,14 @@ async function runAsk() {
   const out = $("#askOut");
   try {
     const env = await S.db.exec(q.cypher, params);
+    if (params.run !== S.run || q.id !== S.askId) return;
     S.lastRows = env.rows;
+    if (q.id === "who-broke-build" && S.events.findLast(e => e.kind === "test_run")?.status === "pass") {
+      A.clear();
+      out.innerHTML = '<p>Final test run passed.</p><button id="askContributors">Which changes contributed to this run?</button>';
+      $("#askContributors").onclick = () => pickQuestion("contributors", true);
+      return;
+    }
     out.innerHTML = `${table(env.rows, env.columns)}<p class="meta">${env.rows.length} row${env.rows.length === 1 ? "" : "s"} in ${env.elapsed_ms} ms (Relate WASM, in this tab)</p>`;
     const seqs = new Set();
     for (const col of String(q.highlight || "").split(",").filter(Boolean)) for (const r of env.rows) { const v = r[col]; if (Array.isArray(v)) v.forEach((x) => seqs.add(x)); else if (typeof v === "number") seqs.add(v); }
@@ -510,7 +517,21 @@ function wire() {
   document.querySelectorAll(".rail-btn[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.mode)));
   $("#explToggle").addEventListener("click", () => { $(".app").classList.toggle("ex-open"); $("#explToggle").setAttribute("aria-expanded", String($(".app").classList.contains("ex-open"))); requestAnimationFrame(fitAll); });
   $("#cypherBtn").addEventListener("click", () => setMode("ask"));
-  $("#runSel").addEventListener("change", async (e) => { stop(); S.sel = null; S.t = 0; await loadRun(e.target.value); if (document.body.classList.contains("compare")) { if (await baseOf(S.run)) await buildCompare(); else await setMode("graph"); } await setT(S.head); renderDiff(); writeHash({ run: S.run === "planted" ? "" : S.run, sel: "" }); });
+  $("#runSel").addEventListener("change", async (e) => {
+    stop();
+    S.sel = null;
+    S.t = 0;
+    $("#askOut").replaceChildren();
+    await loadRun(e.target.value);
+    if (S.tab === "ask") await runAsk();
+    if (document.body.classList.contains("compare")) {
+      if (await baseOf(S.run)) await buildCompare();
+      else await setMode("graph");
+    }
+    await setT(S.head);
+    renderDiff();
+    writeHash({ run: S.run === "planted" ? "" : S.run, sel: "" });
+  });
   $("#inspClose").addEventListener("click", () => setInspector(false));
   $("#inspOpen").addEventListener("click", () => setInspector(true));
   $("#slider").addEventListener("input", (e) => { stop(); setT(Number(e.target.value)); });

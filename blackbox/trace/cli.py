@@ -10,11 +10,18 @@ DEFAULT_STORE = str(REPO / "stores" / "trace.rl")
 
 
 def add_arguments(sub) -> None:
-    p = sub.add_parser("record", help="execute a scripted multi-agent scenario for real and record it as a causal graph")
-    p.add_argument("--scenario", choices=["planted", "control"], required=True)
+    p = sub.add_parser("record", help="record a scripted scenario or import an ordered file-edit trace")
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--scenario", choices=["planted", "control"])
+    source.add_argument("--events", type=Path, help="import an ordered blackbox-edits/1 JSON trace")
     p.add_argument("--run", default=None, help="run id (default: the scenario name)")
-    p.add_argument("--store", default=DEFAULT_STORE)
+    p.add_argument("--store", help="output store (default: runs/import.rl for imported events, stores/trace.rl for scenarios)")
     p.set_defaults(fn=cmd_record)
+
+    p = sub.add_parser("edit-bases", help="did an imported edit use an outdated read?")
+    p.add_argument("run")
+    p.add_argument("--store", default="runs/import.rl")
+    p.set_defaults(fn=cmd_edit_bases)
 
     p = sub.add_parser("runs", help="list the runs in a trace store")
     p.add_argument("--store", default=DEFAULT_STORE)
@@ -93,14 +100,38 @@ def cmd_record(args) -> int:
     from blackbox.trace.scenarios import SCENARIOS
 
     run = args.run or args.scenario
-    scenario = SCENARIOS[args.scenario]()
     try:
-        summary = record(scenario, run, args.store, kind="recorded" if scenario.planted else "control")
+        if args.events is not None:
+            from blackbox.trace.ingest import import_trace
+            summary = import_trace(args.events, run or args.events.stem, args.store or "runs/import.rl")
+        else:
+            scenario = SCENARIOS[args.scenario]()
+            summary = record(scenario, run, args.store or DEFAULT_STORE, kind="recorded" if scenario.planted else "control")
+    except (ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     except StoreLocked as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 5
     print(json.dumps(summary, indent=2))
     return 0
+
+
+def cmd_edit_bases(args) -> int:
+    from blackbox.store import open_store
+    from blackbox.trace.ingest import EDIT_BASES
+
+    conn = open_store(args.store, read_only=True)
+    try:
+        row = conn.execute("MATCH (r:Run {id: $run}) RETURN r.kind AS kind", {"run": args.run}).fetchone()
+        if row is None or row["kind"] != "imported":
+            print(f"error: expected an imported run named {args.run!r}", file=sys.stderr)
+            return 2
+        rows = [r.data() for r in conn.execute(EDIT_BASES, {"run": args.run}).fetchall()]
+        print(json.dumps(rows, indent=2))
+        return 0
+    finally:
+        conn.close()
 
 
 def cmd_runs(args) -> int:
@@ -266,7 +297,10 @@ def cmd_replay_fork(args) -> int:
         if meta is None:
             print(f"error: no run {args.fork!r}", file=sys.stderr)
             return 2
-        scenario = next(make() for make in SCENARIOS.values() if make().name == meta["sc"])
+        scenario = next((s for make in SCENARIOS.values() if (s := make()).name == meta["sc"]), None)
+        if scenario is None:
+            print("error: replay requires an executable scenario; use edit-bases for imported traces", file=sys.stderr)
+            return 2
         name = args.name or f"{args.fork}-replay"
         try:
             result = treplay.replay(conn, scenario, args.fork, args.executor)

@@ -37,9 +37,9 @@ def run_verify(store: str | Path, quiet: bool = False) -> int:
             "MATCH (s:Step {outcome: 'rejected'})-[m:MODIFIED]->(y:Symbol) RETURN s.seq AS seq"))
         check(not leaked, "no rejected edit appears as MODIFIED")
 
-        runs = rows(conn.execute("MATCH (:Step)-[:RAN]->(t:TestRun) RETURN t.seq AS seq, t.failed AS failed, t.passed AS passed ORDER BY seq"))
+        runs = rows(conn.execute("MATCH (st:Step)-[:RAN]->(t:TestRun) RETURN st.outcome AS outcome, t.seq AS seq, t.failed AS failed, t.passed AS passed ORDER BY seq"))
         check(len(runs) >= 2 and runs[0]["failed"] >= 3, f"the first test run had at least 3 failures ({runs[0]['failed'] if runs else '-'})")
-        check(len(runs) >= 2 and runs[-1]["failed"] == 0, f"the final test run has zero failures ({runs[-1]['passed'] if runs else '-'} passed)")
+        check(len(runs) >= 2 and runs[-1]["outcome"] == "passed" and runs[-1]["passed"] > 0 and runs[-1]["failed"] == 0, f"the final test run has zero failures ({runs[-1]['passed'] if runs else '-'} passed)")
 
         q2 = queries.run_preset(conn, "Q2")
         check(len(q2) >= 1, f"Q2 (cross-agent flagship) returns at least one row ({len(q2)})")

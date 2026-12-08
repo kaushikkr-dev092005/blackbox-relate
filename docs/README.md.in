@@ -4,7 +4,9 @@
 
 [![CI](https://github.com/kaushikkr-dev092005/blackbox-relate/actions/workflows/ci.yml/badge.svg)](https://github.com/kaushikkr-dev092005/blackbox-relate/actions/workflows/ci.yml) MIT licence · Relate pinned at 1.5.0 · Python 3.11+ · no LLM, no API key, works offline
 
-> **Try it now, no install:** [the guard demo](https://kaushikkr-dev092005.github.io/blackbox-relate/) and [the causal event graph](https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html). Relate WASM runs inside your browser tab and answers every view with Cypher. Tested in Chrome only. **Demo video (90 s):** not stored in this repository. It is attached to the Devpost entry and follows [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) second by second.
+**Start with the overwrite.** Open the trace at event 57. Ben has just written a fix. Ada's edit at 138 uses her earlier read and discards it. Open the fork comparison to see which test passes when she refreshes that read. [Inspect event 57](https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html#mode=hazards&sel=57) · [Compare the replay](https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html#mode=compare&run=fix-race-replay)
+
+[Explore the judge walkthrough](#judge-walkthrough) · [Open the guard demo](https://kaushikkr-dev092005.github.io/blackbox-relate/) · [Investigate your own trace](#investigate-your-own-trace)
 
 ![The guard viewer at the moment the guard rejects step 8: isometric workflow, gate, guard prism, graph evidence in the inspector](docs/img/workflow-guard-moment.png)
 
@@ -32,6 +34,58 @@ python -m blackbox verify --store stores/trace.rl --pin stores/trace.pins.json  
 python -m blackbox blame planted                                                  # who broke the build, with evidence
 python -m http.server 8000                                                        # then open http://localhost:8000/viewer/
 ```
+
+## Investigate your own trace
+
+**Did either edit use an outdated read?** Record the two changes to a server configuration, then open the resulting store in a second process.
+
+```sh
+python -m blackbox record --events examples/config-race.json --store runs/config.rl
+python -m blackbox edit-bases config-race --store runs/config.rl
+```
+
+Edit 3 used the current version. Edit 4 used read 1 and base version 0 after the file reached version 1. A missing observed version, write base or read reference yields **insufficient evidence**. To investigate your own run, replace the example with an ordered log from your tool. [Example JSON](examples/config-race.json) · [Event format](docs/EDIT_TRACE.md)
+
+### Read the evidence in the example
+
+| Edit | Agent | Cited read | Observed version | Write base | Head before write | Finding |
+|---|---|---|---|---|---|---|
+| 3 | ops | 2 | 0 | 0 | 0 | current read |
+| 4 | release | 1 | 0 | 0 | 1 | outdated read |
+
+Both agents read `workers=2`. The ops agent increases the worker count to 4. The release agent then adds a port using its earlier copy, which restores the count to 2. The importer stores the initial text, each resulting version, the declared write base and the read reference in the same hash-chained run. You can inspect the store again after the capturing process exits.
+
+Run `python examples/capture_config.py` to reproduce the input from real reads and writes in a temporary directory. In a copy of the example JSON, remove `base_version` from edit 4 and import it with a different `--run` ID. The same question now reports **insufficient evidence** for edit 4. The sequence still shows two writes, but the second write's base is unknown.
+
+## Judge walkthrough
+
+The chapter guide follows the original incident and each reviewed change. The author will publish the 83-second video separately. The browser demos and reproduction commands below are available now.
+
+| Time | What to watch |
+|---|---|
+| 0:04 | The guard rejects the shared-helper edit and displays the path to the protected rule. |
+| 0:10 | The call-site fix lands. All 40 tests pass. |
+| 0:15 | Cypher ranks the writes behind the failing test run. |
+| 0:20 | The graph connects Ada's read, Ben's intervening edit and Ada's overwrite. |
+| 0:27 | A fork re-executes 18 events and reveals which test changes result. |
+| 0:34 | A configuration trace from another workspace identifies an outdated read. |
+| 0:42 | The passing control displays its final status. A separate question lists contributing writes. |
+| 0:50 | The three guard regressions exercise timeout, collection failure and empty selection. |
+| 0:59 | A renamed pin exposes both a missing and an unpinned run. A subset check still succeeds. |
+| 1:08 | The real three-agent demo completes with a dead proxy in the environment. |
+| 1:15 | Reopening a trace with an omitted write base produces **insufficient evidence**. |
+
+### Reproduce each reviewed change
+
+After installation, use these commands and viewer actions to inspect the same evidence yourself.
+
+| Reviewed change | How to see it | What to look for |
+|---|---|---|
+| Guard decisions | Run `python -m pytest -q tests/test_guard.py`. In the guard viewer, press **G** to inspect the recorded breach. | An assertion failure in a locked test records a rejection and its call path. Timeout, collection failure and empty selection each leave a pending proposal. The tests inspect both the file bytes and the absence of a `MODIFIED` edge. |
+| Clean-run blame | Open **Ask**, choose **Who broke the build?**, then switch from `planted` to `control`. | The planted run ranks edit 138 first. The control says **Final test run passed.** Choose **Which changes contributed to this run?** to inspect its six upstream writes. |
+| Whole-store verification | Run `python -m blackbox verify --store stores/trace.rl --pin stores/trace.pins.json`. In a copy of the pins, rename `control` to `absent` and repeat with that file. | The shipped pins match eight runs. The second invocation reports `absent` missing and `control` unpinned and exits with a failure. Adding `--run planted` limits the check to its chain and pin. |
+| First run behind a proxy | Run `python -m pytest -q tests/test_demo_e2e.py` with the Relate CLI on PATH. | The test sets an unreachable HTTP proxy, clears its bypass list, starts all three agents, verifies their recorded steps and checks the final suite result. |
+| Bring your own trace | Follow [Investigate your own trace](#investigate-your-own-trace) above. | The read, declared base and replaced version are visible for each edit. The incomplete example demonstrates how the answer changes when evidence is missing. |
 
 ## Use case
 
@@ -67,7 +121,7 @@ irm https://relatedb.ai/install.ps1 | iex                # Windows PowerShell; t
 | Goal | Command | Needs |
 |---|---|---|
 | Rebuild the act 2 store from real executions (about 40 s) | `python scripts/build_trace_store.py` | Python |
-| Record a run yourself | `python -m blackbox record --scenario planted --run mine` | Python |
+| Record the planted scenario | `python -m blackbox record --scenario planted --run mine --store runs/mine.rl` | Python |
 | Act 1 from scratch (three agent processes, about 15 s) | `python -m blackbox demo` | Relate CLI |
 | Everything a fresh clone must pass | `python scripts/verify_all.py` (or `make verify`) | Relate CLI |
 | Viewers locally | `python -m http.server 8000`, open `/viewer/` and `/viewer/trace.html` | any browser with WASM |
@@ -83,7 +137,7 @@ irm https://relatedb.ai/install.ps1 | iex                # Windows PowerShell; t
 | Path | What |
 |---|---|
 | `stores/trace.rl` | **Act 2**: 8 runs in one Relate single-file store: the recorded `planted` run, the clean `control`, three forks and their incremental replays. Inspect with `relate --database stores/trace.rl --read-only`, Python (`relate.connect(path, read_only=True)`), or the auditor command above. |
-| `stores/trace.pins.json` | The hash-chain head of every run, pinned. `verify --pin` fails if any head moved. |
+| `stores/trace.pins.json` | The hash-chain head of every run, pinned. `verify --pin` reports missing runs, unpinned runs, and changed heads. Add `--run ID` to check a subset. |
 | `stores/demo-flight.rl`, `stores/demo-flight.graph.json` | **Act 1**: the guard recording and its JSON projection. |
 | `viewer/data/` | The trace store exported for the browser (`scripts/export_viewer_data.py`; tests fail if it drifts from `stores/trace.rl`). `native/` is the store itself in Relate's JSON snapshot codec; the viewer writes it into an OPFS store and opens it, so the browser queries the real store. `trace.graph.json` is the fallback, shown in the viewer's badge when used. |
 
@@ -111,7 +165,7 @@ The `planted` run: three agents (ada, ben, cy), 150 events, 22 file versions, 23
 
 ### Hazards: stale reads, clobbers, loops, invented APIs
 
-Each detector is one statement. This is the stale-read one (agent A read version v, another agent replaced it, A later wrote from that read):
+Each detector is one statement. This is the stale-read one (agent A read version v, another agent replaced it, A later wrote from that read). For imported events it also requires that the edit declares that version as its base and cites that read. [Detector queries](docs/QUERIES.md)
 
 ```cypher
 {{STALE_READS}}
@@ -159,7 +213,7 @@ Each event stores `hash = sha256(canonical_json(core fields) || prev_hash)`. `ve
 
 ### Ask the graph (in the browser)
 
-Seven canned questions ("Who broke the build?", "What is the blast radius of event N?", "Which reads were stale?", "How much work was wasted?" and three more) show the **exact Cypher next to the result**. The text lives in [`blackbox/trace/questions.py`](blackbox/trace/questions.py), is shipped to the browser as `viewer/data/questions.json`, and the Python tests pin the same answers.
+Eight canned questions ("Who broke the build?", "What is the blast radius of event N?", "Which reads were stale?", "How much work was wasted?" and four more) show the **exact Cypher next to the result**. The text lives in [`blackbox/trace/questions.py`](blackbox/trace/questions.py), is shipped to the browser as `viewer/data/questions.json`, and the Python tests pin the same answers.
 
 ![Ask the graph: the exact Cypher, then the rows, computed in the browser by Relate WASM](docs/img/ask-the-graph.png)
 
@@ -203,7 +257,7 @@ The other four presets (`python -m blackbox query Q1 --show`; plans with `EXPLAI
 |---|---|---|
 | **Relate and connected context** | 30 | Every feature is Cypher over one graph: transitive cones with `SHORTEST`, quantified paths in the guard, `EXISTS` subqueries in hazards, a vector index plus traversal in one statement, `EXPLAIN` plans, `clone`, read-only and live-follow opens, Bolt and MCP serving, and **Relate WASM opening the committed store itself** in the browser. [`docs/RELATE_NOTES.md`](docs/RELATE_NOTES.md) lists what was probed (34 probes, 33 work) and what failed. |
 | **Functionality and completeness** | 25 | Real recorded runs, not fixtures; fork, replay and diff agree with full re-execution; `scripts/verify_all.py` re-runs everything in a fresh clone; a Python test suite plus two browser suites in real Chrome; CI on Linux, macOS and Windows. |
-| **Usefulness** | 20 | Prevent a cross-module regression before it lands; after the fact, answer *who, what depended on it, what was wasted, what if* from a file you can hand to a reviewer. |
+| **Usefulness** | 20 | Import a trace from your tooling, hand the store to a reviewer, and identify which edit used an outdated read. The example and CLI report the read, base, and previous head for each write. |
 | **Documentation and reproducibility** | 15 | This README; [SCHEMA](docs/SCHEMA.md), [CAUSALITY](docs/CAUSALITY.md), [QUERIES](docs/QUERIES.md), [REPLAY](docs/REPLAY.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [AUDIT](docs/AUDIT.md). Every number above is printed by a command shown next to it; the README itself is generated from the code and a test fails if it goes stale. |
 | **Creativity** | 10 | A flight recorder whose replay *is* its graph-completeness test; waste and blame computed from recorded data flow; tamper-evident chains; an isometric workflow view of the run. |
 
@@ -242,10 +296,13 @@ Relate allows one writer process per store, so in act 1 agents never open the st
 - **Not tried:** `relate pull` / `push` (no Neo4j here), the Neo4j Browser UI, Firefox, Safari. No MCP tool pack or doom-loop alert was built (cut to protect everything above); the loop *detector* exists.
 - **Roadmap:** an LLM-driven policy on the same gateway, a real embedding model for incident recall, an MCP tool pack (`who_touched`, `have_we_tried`, `claim_file`), more languages for the structure extraction.
 
+A guard dry run reports **passed**, **failed**, **inconclusive**, or **no coverage**. A completed failure in a locked test blocks the edit. Other completed failures are listed on acceptance. An incomplete run or an empty test selection leaves the proposal pending and the working tree intact. Restore test execution or coverage, then propose the edit again.
+
 ## Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|
+| Agents exit at startup behind a corporate proxy | Use the loopback URL printed by the gateway. The bundled agents connect to localhost directly even when HTTP proxy variables are set. Check that the server is running and the URL and bearer token match. |
 | `storage locked`, or the CLI exits with **code 5** | Relate allows one writer process per store and something else has it open (a running `demo`, `serve`, or a `relate` session). Stop it. To read a store beside its writer use a **directory** store with `relate --read-only=live`. |
 | `relate: command not found` | The CLI is not on `PATH`; on Windows open a **new terminal** after installing. `python -m blackbox doctor` checks. Only `demo`, `serve` and the auditor example need it. |
 | A viewer shows "Loading..." forever | It was opened as a `file://` URL. Serve it: `python -m http.server 8000` in the repository root, then open `/viewer/`. |

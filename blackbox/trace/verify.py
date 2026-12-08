@@ -10,7 +10,9 @@ to anchor the head hash somewhere the attacker cannot reach (the README, CI, a s
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from blackbox.trace.model import GENESIS, chain_hash
 
@@ -104,11 +106,19 @@ def verify_run(conn, run: str) -> RunReport:
 
 
 def verify_store(conn, runs: list[str] | None = None, pins: dict[str, str] | None = None) -> list[RunReport]:
-    ids = runs or [r["id"] for r in (x.data() for x in conn.execute("MATCH (r:Run) RETURN r.id AS id ORDER BY id").fetchall())]
+    actual = set(heads(conn))
+    expected = set(pins or {})
+    ids = runs if runs is not None else sorted(actual | expected)
     out = []
     for run in ids:
+        if run not in actual:
+            out.append(RunReport(run, 0, False, "", "", problem="missing run"))
+            continue
         rep = verify_run(conn, run)
-        if rep.ok and pins and run in pins and pins[run] != rep.head:
+        if pins is not None and run not in pins:
+            rep.ok = False
+            rep.problem = ("unpinned run; " + rep.problem).rstrip("; ")
+        elif rep.ok and pins is not None and pins[run] != rep.head:
             rep.ok, rep.first_broken = False, rep.events
             rep.problem = f"head hash {rep.head[:16]}... does not match the pinned {pins[run][:16]}... (the whole chain was rewritten)"
         out.append(rep)
@@ -124,6 +134,8 @@ def render(reports: list[RunReport]) -> str:
     for r in reports:
         if r.ok:
             lines.append(f"OK        {r.run:<18} {r.events:>4} events  head {r.head[:16]}...")
+        elif r.first_broken is None:
+            lines.append(f"FAILED    {r.run:<18} {r.problem}")
         else:
             lines.append(f"TAMPERED  {r.run:<18} first broken event: #{r.first_broken}  ({r.problem})")
     bad = [r for r in reports if not r.ok]
@@ -133,4 +145,9 @@ def render(reports: list[RunReport]) -> str:
 
 
 def load_pins(path) -> dict[str, str]:
-    return json.loads(open(path, encoding="utf-8").read()) if path else {}
+    pins = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(pins, dict) or not all(
+        isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v) for v in pins.values()
+    ):
+        raise ValueError("expected a JSON object mapping run IDs to lowercase SHA-256 hashes")
+    return pins

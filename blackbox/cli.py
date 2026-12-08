@@ -104,15 +104,25 @@ def cmd_verify(args) -> int:
     try:
         is_trace = conn.execute("MATCH (e:Event) RETURN count(e) AS n").single()["n"] > 0
         is_guard = conn.execute("MATCH (s:Step) RETURN count(s) AS n").single()["n"] > 0
-        if is_trace:
+        if is_trace or ((args.pin or args.run) and not is_guard):
             from blackbox.trace import verify as tv
 
-            pins = tv.load_pins(args.pin) if args.pin else {}
+            try:
+                pins = tv.load_pins(args.pin) if args.pin else None
+            except (OSError, ValueError) as exc:
+                print(f"error reading pins: {exc}", file=sys.stderr)
+                return 2
             reports = tv.verify_store(conn, args.run or None, pins)
+            if not reports:
+                print("error: no trace runs to verify", file=sys.stderr)
+                return 1
             print(tv.render(reports))
             if args.pin:
                 print(f"pinned head hashes from {Path(args.pin).name}: " + ("all match" if all(r.ok for r in reports) else "MISMATCH"))
             return 0 if all(r.ok for r in reports) else 1
+        if is_guard and (args.pin or args.run):
+            print("error: --pin and --run require a trace store", file=sys.stderr)
+            return 2
         if not is_guard:
             print(f"error: {args.store} contains neither a guard recording nor a trace", file=sys.stderr)
             return 2

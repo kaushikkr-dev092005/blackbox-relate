@@ -17,7 +17,7 @@ async def main(c) -> int:
     log(ROLE, run["seq"], "tests", f"{run['passed']} passed, {run['failed']} failed")
     for f in run["failures"]:
         log(ROLE, run["seq"], "failure", f"{f['nodeid']}: {f['message'].split(' | ')[0]}")
-    return 0 if run["failed"] == 0 else 1
+    return 0 if run["outcome"] == "passed" else 1
 
 
 POLICY = Policy(role=ROLE, description="Waits in the graph for an accepted edit, then runs the full suite and records the result.", run=main)

@@ -34,6 +34,7 @@ def test_invariant_breach_rejects_helper_edit_and_records_the_path(gw):
 def test_without_an_invariant_the_same_edit_lands(gw):
     r = gw.propose_edit("patcher", HELPER, swap(gw, HELPER, "ROUND_HALF_EVEN", "ROUND_HALF_UP"), "no lock yet", 0)
     assert r["accepted"]
+    assert r["dry_run"] == "failed"
     assert "ROUND_HALF_UP" in (gw.tree / "ledger/money.py").read_text()
 
 
@@ -42,6 +43,7 @@ def test_call_site_fix_is_accepted_and_recorded_as_modified(gw):
     r = gw.propose_edit("patcher", CALL_SITE, swap(gw, CALL_SITE, "money.round_money(", "money.round_half_up("),
                         "call site", gw.seq)
     assert r["accepted"], r["message"]
+    assert r["dry_run"] == "passed"
     mod = gw.read_cypher("MATCH (st:Step)-[m:MODIFIED]->(s:Symbol) RETURN s.id AS s, m.seq AS seq, "
                          "m.before_hash <> m.after_hash AS changed")["rows"]
     assert mod == [{"s": CALL_SITE, "seq": r["seq"], "changed": True}]
@@ -69,6 +71,27 @@ def test_invalid_edit_is_rejected_and_recorded(gw):
     assert r["kind"] == "INVALID_EDIT"
     steps = gw.read_cypher("MATCH (s:Step {action: 'propose_edit', outcome: 'rejected'}) RETURN count(s) AS c")
     assert steps["rows"][0]["c"] == 2
+
+
+@pytest.mark.parametrize("case", ["timeout", "collection failure", "no coverage"])
+def test_pending_dry_runs_leave_tree_and_modified_history_intact(gw, monkeypatch, case):
+    if case == "no coverage":
+        monkeypatch.setattr("blackbox.gateway.queries.guard_plan", lambda *_: {"selected_tests": [], "invariants": []})
+        monkeypatch.setattr("blackbox.gateway.run_pytest", lambda *_a, **_kw: pytest.fail("ran empty selection"))
+    else:
+        assert locked(gw)["locked"]
+        if case == "timeout":
+            monkeypatch.setattr("blackbox.gateway.DRY_RUN_TIMEOUT", 0.001)
+        else:
+            (gw.tree / "tests/test_tax.py").write_text("raise RuntimeError('collection failed')\n")
+    path = gw.tree / "ledger/money.py"
+    before = path.read_bytes()
+    r = gw.propose_edit("patcher", HELPER, swap(gw, HELPER, "ROUND_HALF_EVEN", "ROUND_HALF_UP"), "probe", gw.seq)
+    assert r["kind"] == "PENDING" and not r["accepted"]
+    assert r["dry_run"] == ("no coverage" if case == "no coverage" else "inconclusive")
+    assert path.read_bytes() == before and "all passed" not in r["message"]
+    assert gw.read_cypher("MATCH (:Step {outcome:'pending'})-[:PROPOSED]->() RETURN count(*) AS n")["rows"] == [{"n": 1}]
+    assert gw.read_cypher("MATCH ()-[:MODIFIED]->() RETURN count(*) AS n")["rows"] == [{"n": 0}]
 
 
 def test_cannot_lock_an_invariant_on_a_failing_test(gw):

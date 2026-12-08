@@ -1,6 +1,6 @@
 # Demo video script (90 seconds)
 
-The video is **not in the repository**; it has to be recorded and attached to the Devpost entry. This is the storyboard to follow. Every moment below is a real state of the real viewers, and every number on screen is the number the tests pin.
+The author will publish the captioned walkthrough separately. Its chapter guide is in the [README](../README.md#judge-walkthrough). The storyboard below is an optional longer narrated take.
 
 **Set-up before recording** (two minutes, once)
 

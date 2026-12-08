@@ -136,8 +136,14 @@ try {
     await open(p2);
     await p2.locator("#hazBtn").click();
     await p2.waitForFunction(() => document.getElementById("tlabel").textContent.startsWith("t = 39 /") || document.getElementById("pane-inspect").innerText.includes("#39"), null, { timeout: 10000 });
+    await p2.locator("#cypherBtn").click();
+    assert.equal(await askRows(p2, "who-broke-build"), 11);
     await p2.locator("#runSel").selectOption("control");
     await p2.waitForFunction(() => document.getElementById("runInfo").innerText.includes("0 stale read, 0 clobber, no loop, no invented API"));
+    await p2.locator("#askContributors").waitFor();
+    assert.match(await text(p2, "#askOut"), /^Final test run passed\./);
+    await p2.locator("#askContributors").click();
+    await p2.waitForFunction(() => document.querySelectorAll("#askOut table tbody tr").length === 6);
     await p2.close();
   });
 

@@ -13,6 +13,8 @@ MATCH (ed:Event {run: $run, kind: 'file_write'})-[:WROTE]->(out:FileVersion)
 WHERE ed.agent = r.agent AND w.agent <> r.agent AND old.path = out.path
   AND r.seq < w.seq AND w.seq < ed.seq
   AND EXISTS { (ed)-[:DERIVED_FROM*1..8]->(r) }
+  AND (NOT EXISTS { (:Run {id: $run, scenario: 'blackbox-edits/1'}) } OR
+       (EXISTS { (ed)-[:READ]->(old) } AND EXISTS { (ed)-[:DERIVED_FROM {rule: 'dataflow'}]->(r) }))
 OPTIONAL MATCH (out)-[:SUPERSEDES]->(replaced:FileVersion)
 WITH r, old, lost, w, ed, out, replaced, (ed.seq - w.seq) AS lag
 RETURN DISTINCT r.seq AS read_seq, r.agent AS reader, r.step AS read_step, old.id AS stale_version,

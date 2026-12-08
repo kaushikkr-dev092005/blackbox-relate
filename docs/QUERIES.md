@@ -39,6 +39,8 @@ MATCH (ed:Event {run: $run, kind: 'file_write'})-[:WROTE]->(out:FileVersion)
 WHERE ed.agent = r.agent AND w.agent <> r.agent AND old.path = out.path
   AND r.seq < w.seq AND w.seq < ed.seq
   AND EXISTS { (ed)-[:DERIVED_FROM*1..8]->(r) }
+  AND (NOT EXISTS { (:Run {id: $run, scenario: 'blackbox-edits/1'}) } OR
+       (EXISTS { (ed)-[:READ]->(old) } AND EXISTS { (ed)-[:DERIVED_FROM {rule: 'dataflow'}]->(r) }))
 OPTIONAL MATCH (out)-[:SUPERSEDES]->(replaced:FileVersion)
 RETURN DISTINCT r.seq AS read_seq, r.agent AS reader, old.id AS stale_version, w.seq AS overwritten_at, w.agent AS other_agent,
        lost.id AS lost_version, ed.seq AS write_seq, out.id AS clobbering_version, (replaced.id = lost.id) AS overwrote_it
@@ -151,10 +153,11 @@ RETURN xa.nodeid AS test, ta.result AS before, tb.result AS after ORDER BY test
 
 ## Ask the graph (the viewer)
 
-The seven canned questions of the trace viewer are in [`blackbox/trace/questions.py`](../blackbox/trace/questions.py), shipped to the browser as `viewer/data/questions.json`, and pinned by `tests/trace/test_questions.py`. For example, **who broke the build?** (the writes behind the last test run, ranked by what the graph already records against them):
+The eight canned questions of the trace viewer are in [`blackbox/trace/questions.py`](../blackbox/trace/questions.py), shipped to the browser as `viewer/data/questions.json`, and pinned by `tests/trace/test_questions.py`. For example, **who broke the build?** (the writes behind the last test run, ranked by what the graph already records against them):
 
 ```cypher
 MATCH (fin:Event {run: $run, kind: 'test_run'}) WITH fin ORDER BY fin.seq DESC LIMIT 1
+WITH fin WHERE fin.status = 'fail'
 MATCH p = SHORTEST 1 (fin)-[:DERIVED_FROM]->+(w:Event {kind: 'file_write'})
 OPTIONAL MATCH (w)-[c:CLOBBERED]->(lost:Event)
 WITH fin, w, length(p) AS hops, count(DISTINCT lost) AS clobbers

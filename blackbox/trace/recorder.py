@@ -101,11 +101,17 @@ def record(scenario: Scenario, run: str, store: str | Path, *, kind: str, descri
     """Execute a scenario for real and write it to `store` (created if needed)."""
     engine = Engine(scenario)
     engine.run()
+    return persist(engine, run, store, kind=kind, description=description or scenario.description)
+
+
+def persist(engine: Engine, run: str, store: str | Path, *, kind: str, description: str) -> dict:
     conn = open_store(store)
     try:
         conn.autocommit = False
         try:
-            summary = write_run(conn, engine, run, kind=kind, description=description or scenario.description)
+            if conn.execute("MATCH (r:Run {id: $run}) RETURN r.id", {"run": run}).fetchone():
+                raise ValueError(f"run {run!r} already exists")
+            summary = write_run(conn, engine, run, kind=kind, description=description)
             conn.commit()
         except BaseException:
             conn.rollback()

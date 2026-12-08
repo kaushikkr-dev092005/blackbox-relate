@@ -4,6 +4,16 @@
    "id": "who-broke-build",
    "title": "Who broke the build?",
    "about": "Walks from the run's last test run back to the file writes it depends on, ranked by what the graph already records against each write: how many other writes it clobbered and whether it was itself clobbered. A heuristic over recorded evidence, not a verdict.",
+   "cypher": "\nMATCH (fin:Event {run: $run, kind: 'test_run'}) WITH fin ORDER BY fin.seq DESC LIMIT 1\nWITH fin WHERE fin.status = 'fail'\nMATCH p = SHORTEST 1 (fin)-[:DERIVED_FROM]->+(w:Event {kind: 'file_write'})\nOPTIONAL MATCH (w)-[c:CLOBBERED]->(lost:Event)\nWITH fin, w, length(p) AS hops, count(DISTINCT lost) AS clobbers\nOPTIONAL MATCH (winner:Event)-[:CLOBBERED]->(w)\nWITH fin, w, hops, clobbers, count(DISTINCT winner) AS was_clobbered\nOPTIONAL MATCH (w)-[:WROTE]->(v:FileVersion)\nRETURN w.seq AS seq, w.agent AS agent, v.path AS file, hops, clobbers, was_clobbered, fin.seq AS last_test_run\nORDER BY clobbers DESC, was_clobbered DESC, hops, seq",
+   "params": {
+    "run": "$run"
+   },
+   "highlight": "seq"
+  },
+  {
+   "id": "contributors",
+   "title": "Which changes contributed to this run?",
+   "about": "Upstream file writes connected to the final test run.",
    "cypher": "\nMATCH (fin:Event {run: $run, kind: 'test_run'}) WITH fin ORDER BY fin.seq DESC LIMIT 1\nMATCH p = SHORTEST 1 (fin)-[:DERIVED_FROM]->+(w:Event {kind: 'file_write'})\nOPTIONAL MATCH (w)-[c:CLOBBERED]->(lost:Event)\nWITH fin, w, length(p) AS hops, count(DISTINCT lost) AS clobbers\nOPTIONAL MATCH (winner:Event)-[:CLOBBERED]->(w)\nWITH fin, w, hops, clobbers, count(DISTINCT winner) AS was_clobbered\nOPTIONAL MATCH (w)-[:WROTE]->(v:FileVersion)\nRETURN w.seq AS seq, w.agent AS agent, v.path AS file, hops, clobbers, was_clobbered, fin.seq AS last_test_run\nORDER BY clobbers DESC, was_clobbered DESC, hops, seq",
    "params": {
     "run": "$run"
@@ -25,7 +35,7 @@
    "id": "stale-reads",
    "title": "Which reads were stale?",
    "about": "An agent read a file version, another agent then replaced it, and the first agent later wrote the file from that old read.",
-   "cypher": "MATCH (r:Event {run: $run, kind: 'file_read'})-[:READ]->(old:FileVersion)<-[:SUPERSEDES]-(lost:FileVersion)<-[:WROTE]-(w:Event)\nMATCH (ed:Event {run: $run, kind: 'file_write'})-[:WROTE]->(out:FileVersion)\nWHERE ed.agent = r.agent AND w.agent <> r.agent AND old.path = out.path\n  AND r.seq < w.seq AND w.seq < ed.seq\n  AND EXISTS { (ed)-[:DERIVED_FROM*1..8]->(r) }\nOPTIONAL MATCH (out)-[:SUPERSEDES]->(replaced:FileVersion)\nWITH r, old, lost, w, ed, out, replaced, (ed.seq - w.seq) AS lag\nRETURN DISTINCT r.seq AS read_seq, r.agent AS reader, r.step AS read_step, old.id AS stale_version,\n       w.seq AS overwritten_at, w.agent AS other_agent, lost.id AS lost_version,\n       ed.seq AS write_seq, out.id AS clobbering_version, (replaced.id = lost.id) AS overwrote_it, lag\nORDER BY read_seq",
+   "cypher": "MATCH (r:Event {run: $run, kind: 'file_read'})-[:READ]->(old:FileVersion)<-[:SUPERSEDES]-(lost:FileVersion)<-[:WROTE]-(w:Event)\nMATCH (ed:Event {run: $run, kind: 'file_write'})-[:WROTE]->(out:FileVersion)\nWHERE ed.agent = r.agent AND w.agent <> r.agent AND old.path = out.path\n  AND r.seq < w.seq AND w.seq < ed.seq\n  AND EXISTS { (ed)-[:DERIVED_FROM*1..8]->(r) }\n  AND (NOT EXISTS { (:Run {id: $run, scenario: 'blackbox-edits/1'}) } OR\n       (EXISTS { (ed)-[:READ]->(old) } AND EXISTS { (ed)-[:DERIVED_FROM {rule: 'dataflow'}]->(r) }))\nOPTIONAL MATCH (out)-[:SUPERSEDES]->(replaced:FileVersion)\nWITH r, old, lost, w, ed, out, replaced, (ed.seq - w.seq) AS lag\nRETURN DISTINCT r.seq AS read_seq, r.agent AS reader, r.step AS read_step, old.id AS stale_version,\n       w.seq AS overwritten_at, w.agent AS other_agent, lost.id AS lost_version,\n       ed.seq AS write_seq, out.id AS clobbering_version, (replaced.id = lost.id) AS overwrote_it, lag\nORDER BY read_seq",
    "params": {
     "run": "$run"
    },

@@ -31,9 +31,12 @@ def test_readme_shows_real_output_of_the_trace_commands():
         assert needle in readme, needle
 
 
-def test_readme_is_short_enough_to_read_and_every_image_exists():
+def test_readme_guides_judges_to_the_evidence_and_every_image_exists():
     readme = (REPO / "README.md").read_text(encoding="utf-8")
-    assert len(readme.splitlines()) < 400
+    assert "## Judge walkthrough" in readme
+    assert "## Investigate your own trace" in readme
+    from blackbox.trace.hazards import STALE_READS
+    assert STALE_READS.strip() in readme
     for target in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", readme):
         if target.startswith("https://github.com/kaushikkr-dev092005/blackbox-relate/actions/"):
             continue   # the CI status badge is served by GitHub

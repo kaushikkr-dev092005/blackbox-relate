@@ -13,8 +13,9 @@ from __future__ import annotations
 from blackbox.trace import diff, hazards
 
 # Last test run of the run, the writes it causally depends on, ranked by how much damage the graph already attributes to them.
-WHO_BROKE_THE_BUILD = """
-MATCH (fin:Event {run: $run, kind: 'test_run'}) WITH fin ORDER BY fin.seq DESC LIMIT 1
+FINAL_TEST = """
+MATCH (fin:Event {run: $run, kind: 'test_run'}) WITH fin ORDER BY fin.seq DESC LIMIT 1"""
+UPSTREAM_WRITES = """
 MATCH p = SHORTEST 1 (fin)-[:DERIVED_FROM]->+(w:Event {kind: 'file_write'})
 OPTIONAL MATCH (w)-[c:CLOBBERED]->(lost:Event)
 WITH fin, w, length(p) AS hops, count(DISTINCT lost) AS clobbers
@@ -23,6 +24,8 @@ WITH fin, w, hops, clobbers, count(DISTINCT winner) AS was_clobbered
 OPTIONAL MATCH (w)-[:WROTE]->(v:FileVersion)
 RETURN w.seq AS seq, w.agent AS agent, v.path AS file, hops, clobbers, was_clobbered, fin.seq AS last_test_run
 ORDER BY clobbers DESC, was_clobbered DESC, hops, seq"""
+
+WHO_BROKE_THE_BUILD = FINAL_TEST + "\nWITH fin WHERE fin.status = 'fail'" + UPSTREAM_WRITES
 
 BLAST_RADIUS = """
 MATCH (t:Event {run: $run, seq: $seq})
@@ -50,6 +53,9 @@ QUESTIONS = [
               "records against each write: how many other writes it clobbered and whether it was itself clobbered. A heuristic over "
               "recorded evidence, not a verdict.",
      "cypher": WHO_BROKE_THE_BUILD, "params": {"run": "$run"}, "highlight": "seq"},
+    {"id": "contributors", "title": "Which changes contributed to this run?",
+     "about": "Upstream file writes connected to the final test run.",
+     "cypher": FINAL_TEST + UPSTREAM_WRITES, "params": {"run": "$run"}, "highlight": "seq"},
     {"id": "blast-radius", "title": "What is the blast radius of event N?",
      "about": "Every event that depends, directly or through any chain, on event N. Reachability by shortest path.",
      "cypher": BLAST_RADIUS, "params": {"run": "$run", "seq": 57}, "highlight": "seq"},

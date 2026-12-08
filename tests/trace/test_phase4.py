@@ -232,3 +232,18 @@ def test_verify_cli_exit_codes(tmp_path):
     out = cli("verify", "--store", str(bad), "--pin", str(PINS))
     assert out.returncode == 1 and "TAMPERED  planted" in out.stdout and "first broken event: #40" in out.stdout
     assert cli("verify", "--store", str(REPO / "stores" / "demo-flight.rl")).returncode == 0     # the guard recording still verifies
+
+
+@needs_store
+def test_verify_reports_missing_and_unpinned_runs_and_respects_subset(tmp_path):
+    pins = json.loads(PINS.read_text())
+    pins["absent"] = pins.pop("control")
+    path = tmp_path / "partial.json"
+    path.write_text(json.dumps(pins))
+    args = ("verify", "--store", str(STORE), "--pin", str(path))
+    report = cli(*args)
+    assert report.returncode == 1 and "all match" not in report.stdout
+    assert "missing run" in report.stdout and "unpinned run" in report.stdout
+    assert cli(*args, "--run", "planted").returncode == 0
+    assert cli(*args, "--run", "control").returncode == 1
+    assert cli(*args, "--run", "absent").returncode == 1

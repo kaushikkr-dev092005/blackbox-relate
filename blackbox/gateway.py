@@ -239,14 +239,14 @@ class Gateway:
                               "stack": parsed[nodeid]["stack"],
                               "emb": embed(parsed[nodeid]["message"] + " " + parsed[nodeid]["stack"])})
             n_failed = len(fails)
-            outcome = "failed" if n_failed or res.errors or res.timed_out else "passed"
+            outcome = res.outcome()
             scope_label = scope or "all"
             summary = (f"ran {scope_label}: {res.passed} passed, {n_failed} failed"
-                       + (" (collection error)" if res.errors else ""))
+                       + (f" ({outcome}, pytest exit {res.returncode})" if outcome in ("inconclusive", "no coverage") else ""))
             trid = f"testrun-{seq:04d}"
 
             def work(conn):
-                sid = self._step(conn, seq, agent, "run_tests", outcome, summary, res.output[-1500:] if n_failed else "")
+                sid = self._step(conn, seq, agent, "run_tests", outcome, summary, res.output[-1500:] if outcome != "passed" else "")
                 conn.execute("MATCH (st:Step {id: $sid}) CREATE (st)-[:RAN {seq: $seq}]->(:TestRun "
                              "{id: $trid, seq: $seq, scope: $scope, passed: $p, failed: $f})",
                              {"sid": sid, "seq": seq, "trid": trid, "scope": scope_label, "p": res.passed, "f": n_failed})
@@ -260,7 +260,7 @@ class Gateway:
                 return sid
             sid = self._txn(work)
             self.seq = seq
-            return self._result(seq, sid, passed=res.passed, failed=n_failed, test_run_id=trid,
+            return self._result(seq, sid, outcome=outcome, passed=res.passed, failed=n_failed, test_run_id=trid,
                                 failures=[{"id": f["id"], "nodeid": f["nodeid"], "message": f["msg"]} for f in fails])
 
     def hypothesize(self, agent: str, text: str, confidence: float, explains_failure_ids: list[str]) -> dict:
@@ -305,7 +305,7 @@ class Gateway:
                 raise ToolError(f"unknown test {test_nodeid!r}")
             res = run_pytest(self.target, [test_nodeid], timeout=60)
             seq = self.seq + 1
-            if not res.green:
+            if res.outcome([test_nodeid]) != "passed":
                 def refuse(conn):
                     return self._step(conn, seq, agent, "lock_invariant", "refused",
                                       f"refused to lock {symbol_id}: {test_nodeid} is not currently passing", res.output[-1500:])
@@ -385,13 +385,32 @@ class Gateway:
             selected = plan["selected_tests"]
 
             # 4. dry run on a scratch copy with the edit applied
-            with tempfile.TemporaryDirectory(prefix="bbx-dry-") as tmp:
-                scratch = Path(tmp) / "tree"
-                shutil.copytree(self.target, scratch, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
-                edits.write_text(scratch / sym["file"], new_text)
-                dry = run_pytest(scratch, selected, timeout=DRY_RUN_TIMEOUT) if selected else None
+            dry = None
+            if selected:
+                with tempfile.TemporaryDirectory(prefix="bbx-dry-") as tmp:
+                    scratch = Path(tmp) / "tree"
+                    shutil.copytree(self.target, scratch, ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache"))
+                    edits.write_text(scratch / sym["file"], new_text)
+                    dry = run_pytest(scratch, selected, timeout=DRY_RUN_TIMEOUT)
             failing = set(dry.failed) | set(dry.errors) if dry else set()
             failure_info = parse_failures(dry.output) if dry else {}
+
+            outcome = dry.outcome(selected) if dry else "no coverage"
+            if outcome in ("inconclusive", "no coverage"):
+                reason = ("no tests selected" if not selected else
+                          "pytest timed out" if dry.timed_out else
+                          f"pytest exited {dry.returncode} without completing the selected tests")
+                msg = f"PENDING: {symbol_id}. Dry run: {outcome} ({reason})."
+
+                def pending(conn):
+                    sid = self._step(conn, seq, agent, "propose_edit", "pending", summary_prefix, msg)
+                    conn.execute("MATCH (st:Step {id: $sid}), (sym:Symbol {id: $sym}) "
+                                 "CREATE (st)-[:PROPOSED {seq: $seq}]->(sym)",
+                                 {"sid": sid, "sym": symbol_id, "seq": seq})
+                    return sid
+                sid = self._txn(pending)
+                self.seq = seq
+                return self._result(seq, sid, accepted=False, kind="PENDING", dry_run=outcome, message=msg)
 
             # 5. invariant breach?
             breaches = [inv for inv in plan["invariants"] if inv["test_nodeid"] in failing]
@@ -421,7 +440,7 @@ class Gateway:
                     return sid
                 sid = self._txn(work)
                 self.seq = seq
-                return self._result(seq, sid, accepted=False, kind="INVARIANT_BREACH", message=msg,
+                return self._result(seq, sid, accepted=False, kind="INVARIANT_BREACH", dry_run=outcome, message=msg,
                                     blocked_by=[{"invariant": b["id"], "symbol": b["symbol"], "hops": b["hops"],
                                                  "failing_test": b["test_nodeid"], "path": b["chain"],
                                                  "locked_by": b["locked_by"], "locked_at_seq": b["locked_seq"]}
@@ -448,4 +467,4 @@ class Gateway:
                 edits.write_text(path, old_text)  # the graph write failed: do not leave an unrecorded edit behind
                 raise
             self.seq = seq
-            return self._result(seq, sid, accepted=True, kind="ACCEPTED", message=msg, still_failing=collateral)
+            return self._result(seq, sid, accepted=True, kind="ACCEPTED", dry_run=outcome, message=msg, still_failing=collateral)

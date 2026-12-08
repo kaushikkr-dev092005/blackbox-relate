@@ -12,7 +12,7 @@ A flight recorder and causal time machine for multi-agent coding runs: a graph-b
 - Source code (public, topics `relate` and `relate-neo4j-hackathon`): https://github.com/kaushikkr-dev092005/blackbox-relate
 - Live guard demo (Relate WASM in the browser, no install): https://kaushikkr-dev092005.github.io/blackbox-relate/
 - Live causal event graph (opens the committed Relate store itself): https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html
-- Demo video (at most 2 minutes, viewable without login): **TODO: record it by following `docs/DEMO_SCRIPT.md`, upload it, and paste the link here and at the top of the README.**
+- Demo video: TODO: upload the captioned walkthrough separately and attach its public link to Devpost.
 - Committed Relate stores: `stores/trace.rl` (act 2, 8 runs) and `stores/demo-flight.rl` (act 1), single-file stores.
 
 ## Inspiration / the problem
@@ -51,6 +51,8 @@ Built by an AI coding agent, **Kiro running Claude**, from written briefs and th
 ## Honest limitations (also in the README)
 The agents are scripted deterministic policies, not language models; causality is inferred from recorded data flow, not proven (the `consumes` and `dataflow` edges are declared by each scripted step); blame returns ranked candidates, not a verdict; tokens and cost are not recorded; `replay --executor live` is deliberately unimplemented; the hash chain is tamper-evident, not tamper-proof (a consistent rewrite is only caught by the pinned heads); one writer process; the 12 historical incidents are synthetic and the embedding is lexical; small Python-only target; only Chrome was tested; `relate pull` / `push` and the Neo4j Browser UI were not tried; the optional MCP tool pack was cut.
 
+A developer can also import an ordered JSON log from another tool and ask whether an edit used an outdated read. The server configuration example records two edits to one file. The graph compares the observed version, declared base and version replaced. Missing provenance produces **insufficient evidence**.
+
 ## Challenges
 An unbounded path pattern exploded, so cones use shortest-path reachability. Declared data flow made the first stale-read rule false-positive on the control run, so it was tightened to same-file, same-agent. A raw `.rl` cannot be loaded in a browser, so the store travels as Relate's own snapshot and is verified by counts after loading. GitHub Pages caches every asset for ten minutes and showed a half-updated site, so asset URLs are now stamped with a content hash.
 
@@ -61,7 +63,7 @@ An LLM-driven policy on the same gateway (real context-window edges instead of d
 Python, Relate (embedded, CLI and WASM), MCP, coverage.py, pytest, Cytoscape.js, JavaScript (native modules), GitHub Actions and Pages.
 
 ## Before submitting (author checklist)
-1. Record and upload the video (`docs/DEMO_SCRIPT.md`); paste the link above and at the top of `README.md`.
+1. Upload the captioned MP4 and check that its Devpost link plays in a signed-out browser.
 2. Confirm the repository is public and has the topics `relate` and `relate-neo4j-hackathon` (it does at the time of writing).
 3. Open both live links in a private window, hard-refresh once, and press **G** / **Run Cypher in this tab**.
 4. Paste this file's sections into the Devpost form.

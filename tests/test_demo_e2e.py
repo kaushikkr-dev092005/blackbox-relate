@@ -22,7 +22,8 @@ def tree_hashes(root: Path) -> dict[str, str]:
 def test_demo_end_to_end(tmp_path):
     out = tmp_path / "flight.rl"
     before = tree_hashes(REPO / "demo-target")
-    env = dict(os.environ, NO_COLOR="1")
+    env = dict(os.environ, NO_COLOR="1", HTTP_PROXY="http://127.0.0.1:1",
+               ALL_PROXY="http://127.0.0.1:1", NO_PROXY="")
     proc = subprocess.run(
         [sys.executable, "-m", "blackbox", "demo", "--target", str(tmp_path / "work"), "--live", str(tmp_path / "live"),
          "--out", str(out)], cwd=REPO, env=env, capture_output=True, text=True, timeout=300)

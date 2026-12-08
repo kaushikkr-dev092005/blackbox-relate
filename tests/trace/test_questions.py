@@ -39,7 +39,9 @@ def test_who_broke_the_build_names_the_write_that_clobbered_another_agents_work(
 
 def test_who_broke_the_build_accuses_nobody_in_the_clean_control_run(conn):
     rows = ask(conn, "who-broke-build", "control")
-    assert rows and all(r["clobbers"] == 0 and r["was_clobbered"] == 0 for r in rows)
+    assert rows == []
+    rows = ask(conn, "contributors", "control")
+    assert len(rows) == 6 and all(r["clobbers"] == 0 and r["was_clobbered"] == 0 for r in rows)
 
 
 def test_blast_radius_of_ben_write_57(conn):

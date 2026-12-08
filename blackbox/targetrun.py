@@ -17,6 +17,18 @@ class PytestResult:
     errors: list[str] = field(default_factory=list)
     output: str = ""
     timed_out: bool = False
+    passed_ids: list[str] = field(default_factory=list)
+
+    def outcome(self, selectors: list[str] | None = None) -> str:
+        if selectors == [] or (selectors is None and self.returncode == 5):
+            return "no coverage"
+        completed = set(self.passed_ids) | set(self.failed)
+        if (self.timed_out or self.errors or self.returncode not in (0, 1)
+                or not completed or (selectors is not None and completed != set(selectors))):
+            return "inconclusive"
+        if self.returncode == 1 and self.failed:
+            return "failed"
+        return "passed" if self.green else "inconclusive"
 
     @property
     def green(self) -> bool:
@@ -30,11 +42,13 @@ _FAIL_LINE = re.compile(r"^(FAILED|ERROR) (\S+?::\S+?)(?: - .*)?$")
 def run_pytest(root: Path | str, selectors: list[str] | None = None, timeout: float = 120.0,
                tb: str = "short") -> PytestResult:
     """Run pytest with `root` as the working directory. `selectors` are node ids or paths."""
+    if selectors == []:
+        return PytestResult(returncode=5, output="No tests selected")
     root = Path(root)
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env.pop("PYTEST_ADDOPTS", None)
-    cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--tb={tb}", "-rfE"]
+    cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--tb={tb}", "-rpfE"]
     cmd += selectors or []
     try:
         proc = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, timeout=timeout)
@@ -45,6 +59,8 @@ def run_pytest(root: Path | str, selectors: list[str] | None = None, timeout: fl
     out = proc.stdout + proc.stderr
     result = PytestResult(returncode=proc.returncode, output=out)
     for line in out.splitlines():
+        if line.startswith("PASSED "):
+            result.passed_ids.append(line.removeprefix("PASSED ").strip())
         m = _FAIL_LINE.match(line.strip())
         if m:
             (result.failed if m.group(1) == "FAILED" else result.errors).append(m.group(2))
