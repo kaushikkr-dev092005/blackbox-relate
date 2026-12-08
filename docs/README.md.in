@@ -37,6 +37,8 @@ python -m http.server 8000                                                      
 
 ## Investigate your own trace
 
+**Independent example.** Two consecutive Dependabot updates in GitHub's `actions/checkout` repository edited the same workflow. Query all three file versions to see whether the second update preserved the first. Then compare that result with what Git actually recorded about the bot's reads. The case study includes the upstream commits, a portable capture, the query and a one-command adapter for a local checkout. [Inspect the Dependabot trace](docs/DEPENDABOT_TRACE.md)
+
 **Did either edit use an outdated read?** Record the two changes to a server configuration, then open the resulting store in a second process.
 
 ```sh
