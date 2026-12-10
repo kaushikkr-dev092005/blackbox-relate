@@ -1,0 +1,34 @@
+﻿F                                                                        [100%]
+================================== FAILURES ===================================
+_________ test_old_read_with_retained_change_is_not_reported_as_lost __________
+
+tmp_path = WindowsPath('<tmp>')
+capsys = <_pytest.capture.CaptureFixture object at 0x0000029E3E829400>
+
+    def test_old_read_with_retained_change_is_not_reported_as_lost(tmp_path, capsys):
+        store = str(tmp_path / "retained.rl")
+        assert main(["record", "--events", str(retained_change(tmp_path)), "--store", store]) == 0
+        capsys.readouterr()
+        assert main(["hazards", "retained", "--store", store]) in (0, 3)
+        text = capsys.readouterr().out
+        conn = open_store(store, read_only=True)          # a new connection to the closed, reopened store
+        try:
+            clobbered = conn.execute("MATCH ()-[c:CLOBBERED]->() RETURN count(c) AS n").single()["n"]
+        finally:
+            conn.close()
+>       assert "losing" not in text and "lost" not in text.replace("not lost", ""), text
+E       AssertionError: HAZARDS  run=retained
+E           STALE_READ [high]  release read retained:server.conf@v0 at #1; ops replaced it with retained:server.conf@v1 at #3; release then wrote retained:server.conf@v2 at #4 (1 events later), overwriting and losing that change
+E           recorded in the store: 1 STALE_READ/CLOBBERED pair(s), 0 Loop node(s)
+E         
+E       assert ('losing' not in 'HAZARDS  ru...op node(s)\n'
+E         
+E         'losing' is contained here:
+E           iting and losing that change
+E         ?           ++++++
+E             recorded in the store: 1 STALE_READ/CLOBBERED pair(s), 0 Loop node(s))
+
+tests\trace\test_clobber_repro.py:35: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/trace/test_clobber_repro.py::test_old_read_with_retained_change_is_not_reported_as_lost
+1 failed in 0.49s
