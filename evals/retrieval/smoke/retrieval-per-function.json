@@ -1,0 +1,1163 @@
+{
+ "meta": {
+  "subject": "demo-target (the guard demo's invoicing library), offline smoke tier",
+  "oracle": "measured per-test coverage in stores/demo-flight.rl (COVERS), read only by the oracle code path",
+  "notes": [
+   "Smoke tier only: a small, offline cohort that CI runs in seconds. It is not the HTTPX benchmark."
+  ]
+ },
+ "rows": [
+  {
+   "function": "ledger.book.Book.__init__",
+   "oracle_tests": 2,
+   "static-relate": [
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_book.py::test_balance_sums_account_entries"
+   ],
+   "grep": [],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_book.py::test_balance_sums_account_entries"
+   ]
+  },
+  {
+   "function": "ledger.book.Book.balance",
+   "oracle_tests": 2,
+   "static-relate": [
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_book.py::test_balance_sums_account_entries"
+   ],
+   "grep": [
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_book.py::test_balance_sums_account_entries"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_discounts.py::test_bulk_discount_tiers"
+   ],
+   "oracle": [
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_book.py::test_balance_sums_account_entries"
+   ]
+  },
+  {
+   "function": "ledger.book.Book.post",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_book.py::test_balance_sums_account_entries"
+   ],
+   "grep": [
+    "tests/test_book.py::test_balance_sums_account_entries"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_discounts.py::test_bulk_discount_tiers"
+   ],
+   "oracle": [
+    "tests/test_book.py::test_balance_sums_account_entries"
+   ]
+  },
+  {
+   "function": "ledger.currency.convert",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_currency.py::test_convert_rounds_half_even"
+   ],
+   "grep": [
+    "tests/test_currency.py::test_convert_rounds_half_even"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_currency.py::test_convert_rounds_half_even",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up",
+    "tests/test_money.py::test_to_decimal_avoids_float_noise",
+    "tests/test_formatting.py::test_format_money_groups_thousands",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares",
+    "tests/test_lineitem.py::test_lineitem_amount_method"
+   ],
+   "oracle": [
+    "tests/test_currency.py::test_convert_rounds_half_even"
+   ]
+  },
+  {
+   "function": "ledger.currency.rate_between",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_currency.py::test_rate_between"
+   ],
+   "grep": [
+    "tests/test_currency.py::test_rate_between"
+   ],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_currency.py::test_rate_between"
+   ]
+  },
+  {
+   "function": "ledger.customers.Customer.__init__",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_customers.py::test_display_name"
+   ],
+   "grep": [],
+   "vector (lexical hashing fallback)": [
+    "tests/test_customers.py::test_normalize_email"
+   ],
+   "oracle": [
+    "tests/test_customers.py::test_display_name"
+   ]
+  },
+  {
+   "function": "ledger.customers.Customer.display_name",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_customers.py::test_display_name"
+   ],
+   "grep": [
+    "tests/test_customers.py::test_display_name"
+   ],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_customers.py::test_display_name"
+   ]
+  },
+  {
+   "function": "ledger.customers.normalize_email",
+   "oracle_tests": 2,
+   "static-relate": [
+    "tests/test_customers.py::test_normalize_email",
+    "tests/test_customers.py::test_display_name"
+   ],
+   "grep": [
+    "tests/test_customers.py::test_normalize_email"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_customers.py::test_normalize_email",
+    "tests/test_discounts.py::test_bulk_discount_tiers"
+   ],
+   "oracle": [
+    "tests/test_customers.py::test_display_name",
+    "tests/test_customers.py::test_normalize_email"
+   ]
+  },
+  {
+   "function": "ledger.dates.due_date",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_dates.py::test_due_date_adds_terms"
+   ],
+   "grep": [
+    "tests/test_dates.py::test_due_date_adds_terms"
+   ],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_dates.py::test_due_date_adds_terms"
+   ]
+  },
+  {
+   "function": "ledger.dates.is_overdue",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_dates.py::test_is_overdue"
+   ],
+   "grep": [
+    "tests/test_dates.py::test_is_overdue"
+   ],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_dates.py::test_is_overdue"
+   ]
+  },
+  {
+   "function": "ledger.discounts.apply_discount",
+   "oracle_tests": 2,
+   "static-relate": [
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_lineitem.py::test_discounted_line_total"
+   ],
+   "grep": [
+    "tests/test_discounts.py::test_apply_discount"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_discounts.py::test_bulk_discount_tiers",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises",
+    "tests/test_discounts.py::test_percent_off_basic",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent"
+   ],
+   "oracle": [
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_lineitem.py::test_discounted_line_total"
+   ]
+  },
+  {
+   "function": "ledger.discounts.bulk_discount_pct",
+   "oracle_tests": 7,
+   "static-relate": [
+    "tests/test_discounts.py::test_bulk_discount_tiers",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "grep": [
+    "tests/test_discounts.py::test_bulk_discount_tiers"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_discounts.py::test_bulk_discount_tiers"
+   ],
+   "oracle": [
+    "tests/test_discounts.py::test_bulk_discount_tiers",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.discounts.percent_off",
+   "oracle_tests": 10,
+   "static-relate": [
+    "tests/test_discounts.py::test_percent_off_basic",
+    "tests/test_discounts.py::test_percent_off_rounds_half_up",
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "grep": [
+    "tests/test_discounts.py::test_percent_off_basic",
+    "tests/test_discounts.py::test_percent_off_rounds_half_up"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up",
+    "tests/test_money.py::test_to_decimal_avoids_float_noise",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_discounts.py::test_percent_off_basic",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent",
+    "tests/test_payments.py::test_installments_sum_to_total",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_discounts.py::test_percent_off_rounds_half_up",
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_discounts.py::test_bulk_discount_tiers",
+    "tests/test_currency.py::test_convert_rounds_half_even",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total"
+   ],
+   "oracle": [
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_discounts.py::test_percent_off_basic",
+    "tests/test_discounts.py::test_percent_off_rounds_half_up",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.formatting.format_money",
+   "oracle_tests": 2,
+   "static-relate": [
+    "tests/test_formatting.py::test_format_money_groups_thousands",
+    "tests/test_report.py::test_render_report_lists_totals"
+   ],
+   "grep": [
+    "tests/test_formatting.py::test_format_money_groups_thousands"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_formatting.py::test_format_money_groups_thousands"
+   ],
+   "oracle": [
+    "tests/test_formatting.py::test_format_money_groups_thousands",
+    "tests/test_report.py::test_render_report_lists_totals"
+   ]
+  },
+  {
+   "function": "ledger.invoice.Invoice.__init__",
+   "oracle_tests": 8,
+   "static-relate": [],
+   "grep": [],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.invoice.Invoice.add_line",
+   "oracle_tests": 7,
+   "static-relate": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "grep": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.invoice.Invoice.discount_total",
+   "oracle_tests": 6,
+   "static-relate": [
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals"
+   ],
+   "grep": [],
+   "vector (lexical hashing fallback)": [
+    "tests/test_discounts.py::test_bulk_discount_tiers",
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total"
+   ],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.invoice.Invoice.net",
+   "oracle_tests": 6,
+   "static-relate": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_report.py::test_render_report_lists_totals"
+   ],
+   "grep": [],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.invoice.Invoice.quantity",
+   "oracle_tests": 6,
+   "static-relate": [
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "grep": [],
+   "vector (lexical hashing fallback)": [
+    "tests/test_lineitem.py::test_lineitem_amount_method"
+   ],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.invoice.Invoice.subtotal",
+   "oracle_tests": 8,
+   "static-relate": [
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "grep": [
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_lineitem.py::test_lineitem_amount_method"
+   ],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.invoice.Invoice.tax_due",
+   "oracle_tests": 6,
+   "static-relate": [
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_report.py::test_render_report_lists_totals"
+   ],
+   "grep": [
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises",
+    "tests/test_tax.py::test_tax_rate_for_known_region",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent"
+   ],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.invoice.Invoice.total",
+   "oracle_tests": 5,
+   "static-relate": [
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_report.py::test_render_report_lists_totals"
+   ],
+   "grep": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_report.py::test_revenue_summary_counts_invoices"
+   ],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.lineitem.LineItem.__init__",
+   "oracle_tests": 8,
+   "static-relate": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_lineitem_amount_method"
+   ],
+   "grep": [],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.lineitem.LineItem.amount",
+   "oracle_tests": 8,
+   "static-relate": [
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "grep": [
+    "tests/test_lineitem.py::test_lineitem_amount_method"
+   ],
+   "vector (lexical hashing fallback)": [],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.lineitem.discounted_line_total",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_lineitem.py::test_discounted_line_total"
+   ],
+   "grep": [
+    "tests/test_lineitem.py::test_discounted_line_total"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_discounts.py::test_bulk_discount_tiers",
+    "tests/test_lineitem.py::test_line_total_simple"
+   ],
+   "oracle": [
+    "tests/test_lineitem.py::test_discounted_line_total"
+   ]
+  },
+  {
+   "function": "ledger.lineitem.line_total",
+   "oracle_tests": 12,
+   "static-relate": [
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+    "tests/test_lineitem.py::test_line_total_simple",
+    "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "grep": [
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+    "tests/test_lineitem.py::test_line_total_simple",
+    "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up",
+    "tests/test_money.py::test_to_decimal_avoids_float_noise",
+    "tests/test_formatting.py::test_format_money_groups_thousands",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares"
+   ],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+    "tests/test_lineitem.py::test_line_total_simple",
+    "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.money.add_all",
+   "oracle_tests": 13,
+   "static-relate": [
+    "tests/test_money.py::test_add_all_sums_cents",
+    "tests/test_payments.py::test_apply_payment_leaves_balance",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_book.py::test_balance_sums_account_entries",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "grep": [
+    "tests/test_money.py::test_add_all_sums_cents"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_money.py::test_to_decimal_avoids_float_noise",
+    "tests/test_money.py::test_add_all_sums_cents",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_payments.py::test_installments_sum_to_total",
+    "tests/test_currency.py::test_convert_rounds_half_even",
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up",
+    "tests/test_payments.py::test_apply_payment_leaves_balance",
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares"
+   ],
+   "oracle": [
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_book.py::test_balance_sums_account_entries",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_money.py::test_add_all_sums_cents",
+    "tests/test_payments.py::test_apply_payment_leaves_balance",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_tax.py::test_gross_adds_tax"
+   ]
+  },
+  {
+   "function": "ledger.money.round_half_up",
+   "oracle_tests": 11,
+   "static-relate": [
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up",
+    "tests/test_discounts.py::test_percent_off_basic",
+    "tests/test_discounts.py::test_percent_off_rounds_half_up",
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "grep": [
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up"
+   ],
+   "oracle": [
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_discounts.py::test_percent_off_basic",
+    "tests/test_discounts.py::test_percent_off_rounds_half_up",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.money.round_money",
+   "oracle_tests": 22,
+   "static-relate": [
+    "tests/test_currency.py::test_convert_rounds_half_even",
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+    "tests/test_lineitem.py::test_line_total_simple",
+    "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up",
+    "tests/test_money.py::test_add_all_sums_cents",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_payments.py::test_apply_payment_leaves_balance",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_book.py::test_balance_sums_account_entries",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_invoice.py::test_tax_due_in_texas"
+   ],
+   "grep": [],
+   "vector (lexical hashing fallback)": [
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent"
+   ],
+   "oracle": [
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_book.py::test_balance_sums_account_entries",
+    "tests/test_currency.py::test_convert_rounds_half_even",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+    "tests/test_lineitem.py::test_line_total_simple",
+    "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_money.py::test_add_all_sums_cents",
+    "tests/test_payments.py::test_apply_payment_leaves_balance",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent"
+   ]
+  },
+  {
+   "function": "ledger.money.split_evenly",
+   "oracle_tests": 2,
+   "static-relate": [
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares",
+    "tests/test_payments.py::test_installments_sum_to_total"
+   ],
+   "grep": [
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_payments.py::test_installments_sum_to_total",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares",
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up"
+   ],
+   "oracle": [
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares",
+    "tests/test_payments.py::test_installments_sum_to_total"
+   ]
+  },
+  {
+   "function": "ledger.money.to_decimal",
+   "oracle_tests": 29,
+   "static-relate": [
+    "tests/test_money.py::test_to_decimal_avoids_float_noise",
+    "tests/test_currency.py::test_convert_rounds_half_even",
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_discounts.py::test_percent_off_basic",
+    "tests/test_discounts.py::test_percent_off_rounds_half_up",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+    "tests/test_lineitem.py::test_line_total_simple",
+    "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_money.py::test_add_all_sums_cents",
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares",
+    "tests/test_payments.py::test_apply_payment_leaves_balance",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent",
+    "tests/test_book.py::test_balance_sums_account_entries",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_payments.py::test_installments_sum_to_total",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero"
+   ],
+   "grep": [
+    "tests/test_money.py::test_to_decimal_avoids_float_noise"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_money.py::test_to_decimal_avoids_float_noise",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares",
+    "tests/test_discounts.py::test_percent_off_basic",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_currency.py::test_convert_rounds_half_even",
+    "tests/test_payments.py::test_apply_payment_leaves_balance",
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_discounts.py::test_percent_off_rounds_half_up",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_validation.py::test_require_positive_rejects_zero",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent"
+   ],
+   "oracle": [
+    "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+    "tests/test_book.py::test_balance_sums_account_entries",
+    "tests/test_currency.py::test_convert_rounds_half_even",
+    "tests/test_discounts.py::test_apply_discount",
+    "tests/test_discounts.py::test_percent_off_basic",
+    "tests/test_discounts.py::test_percent_off_rounds_half_up",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+    "tests/test_lineitem.py::test_line_total_simple",
+    "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_money.py::test_add_all_sums_cents",
+    "tests/test_money.py::test_round_half_up_rounds_half_cent_up",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares",
+    "tests/test_money.py::test_to_decimal_avoids_float_noise",
+    "tests/test_payments.py::test_apply_payment_leaves_balance",
+    "tests/test_payments.py::test_installments_sum_to_total",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent"
+   ]
+  },
+  {
+   "function": "ledger.payments.apply_payment",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_payments.py::test_apply_payment_leaves_balance"
+   ],
+   "grep": [
+    "tests/test_payments.py::test_apply_payment_leaves_balance"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_payments.py::test_apply_payment_leaves_balance",
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+    "tests/test_money.py::test_to_decimal_avoids_float_noise",
+    "tests/test_lineitem.py::test_line_total_simple",
+    "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up",
+    "tests/test_money.py::test_add_all_sums_cents",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_lineitem.py::test_discounted_line_total",
+    "tests/test_payments.py::test_installments_sum_to_total",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares"
+   ],
+   "oracle": [
+    "tests/test_payments.py::test_apply_payment_leaves_balance"
+   ]
+  },
+  {
+   "function": "ledger.payments.installments",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_payments.py::test_installments_sum_to_total"
+   ],
+   "grep": [
+    "tests/test_payments.py::test_installments_sum_to_total"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_lineitem.py::test_line_total_simple",
+    "tests/test_payments.py::test_installments_sum_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares",
+    "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+    "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up"
+   ],
+   "oracle": [
+    "tests/test_payments.py::test_installments_sum_to_total"
+   ]
+  },
+  {
+   "function": "ledger.report.render_report",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_report.py::test_render_report_lists_totals"
+   ],
+   "grep": [
+    "tests/test_report.py::test_render_report_lists_totals"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_formatting.py::test_format_money_groups_thousands",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up"
+   ],
+   "oracle": [
+    "tests/test_report.py::test_render_report_lists_totals"
+   ]
+  },
+  {
+   "function": "ledger.report.revenue_summary",
+   "oracle_tests": 3,
+   "static-relate": [
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_report.py::test_render_report_lists_totals"
+   ],
+   "grep": [
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_money.py::test_add_all_sums_cents",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total"
+   ],
+   "oracle": [
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice"
+   ]
+  },
+  {
+   "function": "ledger.tax.gross",
+   "oracle_tests": 1,
+   "static-relate": [
+    "tests/test_tax.py::test_gross_adds_tax"
+   ],
+   "grep": [
+    "tests/test_tax.py::test_gross_adds_tax"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises",
+    "tests/test_tax.py::test_tax_rate_for_known_region",
+    "tests/test_tax.py::test_tax_amount_simple"
+   ],
+   "oracle": [
+    "tests/test_tax.py::test_gross_adds_tax"
+   ]
+  },
+  {
+   "function": "ledger.tax.tax_amount",
+   "oracle_tests": 10,
+   "static-relate": [
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero"
+   ],
+   "grep": [
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_formatting.py::test_format_money_groups_thousands",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_money.py::test_to_decimal_avoids_float_noise",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_money.py::test_split_evenly_gives_extra_cents_to_first_shares"
+   ],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent"
+   ]
+  },
+  {
+   "function": "ledger.tax.tax_for_region",
+   "oracle_tests": 8,
+   "static-relate": [
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero"
+   ],
+   "grep": [
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises",
+    "tests/test_tax.py::test_tax_rate_for_known_region",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_tax_amount_simple",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent"
+   ],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even"
+   ]
+  },
+  {
+   "function": "ledger.tax.tax_rate_for",
+   "oracle_tests": 10,
+   "static-relate": [
+    "tests/test_tax.py::test_tax_rate_for_known_region",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero"
+   ],
+   "grep": [
+    "tests/test_tax.py::test_tax_rate_for_known_region",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_tax.py::test_tax_rate_for_known_region",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises",
+    "tests/test_validation.py::test_require_positive_rejects_zero",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_validation.py::test_require_positive_accepts_positive",
+    "tests/test_tax.py::test_gross_adds_tax"
+   ],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_tax_rate_for_known_region",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises"
+   ]
+  },
+  {
+   "function": "ledger.validation.require_positive",
+   "oracle_tests": 10,
+   "static-relate": [
+    "tests/test_validation.py::test_require_positive_accepts_positive",
+    "tests/test_validation.py::test_require_positive_rejects_zero",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_lineitem_amount_method"
+   ],
+   "grep": [
+    "tests/test_validation.py::test_require_positive_accepts_positive",
+    "tests/test_validation.py::test_require_positive_rejects_zero"
+   ],
+   "vector (lexical hashing fallback)": [
+    "tests/test_validation.py::test_require_positive_rejects_zero",
+    "tests/test_validation.py::test_require_positive_accepts_positive",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises"
+   ],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_subtotal_adds_lines",
+    "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_lineitem.py::test_lineitem_amount_method",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_validation.py::test_require_positive_accepts_positive",
+    "tests/test_validation.py::test_require_positive_rejects_zero"
+   ]
+  },
+  {
+   "function": "ledger.validation.require_region",
+   "oracle_tests": 10,
+   "static-relate": [
+    "tests/test_tax.py::test_tax_rate_for_known_region",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero"
+   ],
+   "grep": [],
+   "vector (lexical hashing fallback)": [
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises"
+   ],
+   "oracle": [
+    "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+    "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+    "tests/test_invoice.py::test_tax_due_in_texas",
+    "tests/test_report.py::test_render_report_lists_totals",
+    "tests/test_report.py::test_revenue_summary_counts_invoices",
+    "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+    "tests/test_tax.py::test_gross_adds_tax",
+    "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+    "tests/test_tax.py::test_tax_rate_for_known_region",
+    "tests/test_tax.py::test_tax_rate_for_unknown_region_raises"
+   ]
+  }
+ ]
+}

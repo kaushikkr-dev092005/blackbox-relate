@@ -1,0 +1,44 @@
+case,group,write,label,truth,blackbox,stale-order,chronological,oracle_change_intact,oracle_agrees
+fresh-1,synthetic,4,none,no-loss,no-loss,no-loss,loss,True,True
+fresh-2,synthetic,4,none,no-loss,no-loss,no-loss,loss,True,True
+fresh-3,synthetic,4,none,no-loss,no-loss,no-loss,loss,True,True
+stale-kept-1,synthetic,4,preserved,no-loss,no-loss,loss,loss,True,True
+stale-kept-2,synthetic,4,preserved,no-loss,no-loss,loss,loss,True,True
+stale-kept-3,synthetic,4,preserved,no-loss,no-loss,loss,loss,True,True
+stale-kept-4,synthetic,4,preserved,no-loss,no-loss,loss,loss,True,True
+stale-lost-1,synthetic,4,lost,loss,loss,loss,loss,False,True
+stale-lost-2,synthetic,4,lost,loss,loss,loss,loss,False,True
+stale-lost-3,synthetic,4,lost,loss,loss,loss,loss,False,True
+stale-lost-4,synthetic,4,lost,loss,loss,loss,loss,False,True
+stale-lost-5,synthetic,4,lost,loss,loss,loss,loss,False,True
+stale-partial-1,synthetic,4,partial,loss,loss,loss,loss,False,True
+stale-partial-2,synthetic,4,partial,loss,loss,loss,loss,False,True
+stale-partial-3,synthetic,4,partial,loss,loss,loss,loss,False,True
+missing-base,synthetic,4,unknown,unknown,abstain,abstain,loss,,
+missing-read,synthetic,4,unknown,unknown,abstain,abstain,loss,,
+missing-both,synthetic,4,unknown,unknown,abstain,abstain,loss,,
+two-writers-one-lost,synthetic,6,partial,loss,loss,loss,loss,False,True
+two-writers-both-kept,synthetic,6,preserved,no-loss,no-loss,loss,loss,True,True
+two-writers-both-lost,synthetic,6,lost,loss,loss,loss,loss,False,True
+lost-then-restored-1,synthetic,4,lost,loss,loss,loss,loss,False,True
+lost-then-restored-1,synthetic,6,none,no-loss,no-loss,no-loss,loss,,
+lost-then-restored-2,synthetic,4,lost,loss,loss,loss,loss,False,True
+lost-then-restored-2,synthetic,6,none,no-loss,no-loss,no-loss,loss,,
+rollback-fresh-1,synthetic,4,none,no-loss,no-loss,no-loss,loss,,
+rollback-fresh-2,synthetic,4,none,no-loss,no-loss,no-loss,loss,,
+different-files-1,synthetic,3,none,no-loss,no-loss,no-loss,no-loss,,
+different-files-1,synthetic,4,none,no-loss,no-loss,no-loss,no-loss,,
+different-files-2,synthetic,3,none,no-loss,no-loss,no-loss,no-loss,,
+different-files-2,synthetic,4,none,no-loss,no-loss,no-loss,no-loss,,
+ambiguous-repeated-1,synthetic,4,ambiguous,unknown,abstain,loss,loss,,
+ambiguous-repeated-2,synthetic,4,ambiguous,unknown,abstain,loss,loss,,
+ambiguous-repeated-3,synthetic,4,ambiguous,unknown,abstain,loss,loss,,
+hard-reformatted,synthetic-hard,4,preserved,no-loss,loss,loss,loss,True,True
+hard-requoted,synthetic-hard,4,preserved,no-loss,loss,loss,loss,True,True
+hard-moved-section,synthetic-hard,4,lost,loss,no-loss,loss,loss,False,True
+fixture-capture,fixture-capture (scripted sessions; not a real model session),3,none,no-loss,no-loss,no-loss,no-loss,,
+fixture-capture,fixture-capture (scripted sessions; not a real model session),4,lost,loss,loss,loss,loss,,
+fixture-capture,fixture-capture (scripted sessions; not a real model session),7,none,no-loss,no-loss,no-loss,no-loss,,
+fixture-capture,fixture-capture (scripted sessions; not a real model session),8,preserved,no-loss,no-loss,loss,loss,,
+fixture-capture,fixture-capture (scripted sessions; not a real model session),9,unknown,unknown,abstain,abstain,loss,,
+fixture-capture,fixture-capture (scripted sessions; not a real model session),11,unknown,unknown,abstain,abstain,loss,,

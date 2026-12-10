@@ -1,0 +1,5 @@
+{
+ "cases_sha256": "26601b9acf19ecfcf7b8fcdaab00d797be7e827c2882815dec00e2bd0115e3b2",
+ "cases": 33,
+ "note": "labels and splits are frozen: change cases.json only by regenerating this file and recording why"
+}

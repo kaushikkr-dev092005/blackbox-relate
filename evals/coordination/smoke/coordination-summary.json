@@ -1,0 +1,82 @@
+[
+ {
+  "commits": 29,
+  "train_commits": 23,
+  "eval_commits": 6,
+  "positives": 4,
+  "negatives": 4,
+  "leaked_future_commits": 0,
+  "exclusions": {
+   "task_commits": 6,
+   "pairs_with_a_file_missing_at_the_pinned_revision": 0,
+   "files_active_in_the_window": 7
+  },
+  "policies": {
+   "same-file": {
+    "flagged_positives": 0,
+    "positives_judged": 4,
+    "recall": 0.0,
+    "flagged_negatives": 0,
+    "negatives_judged": 4,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.0,
+    "not_judged": 0
+   },
+   "same-directory": {
+    "flagged_positives": 4,
+    "positives_judged": 4,
+    "recall": 1.0,
+    "flagged_negatives": 4,
+    "negatives_judged": 4,
+    "false_positive_rate": 1.0,
+    "advisory_rate": 1.0,
+    "not_judged": 0
+   },
+   "graph-only": {
+    "flagged_positives": 1,
+    "positives_judged": 4,
+    "recall": 0.25,
+    "flagged_negatives": 0,
+    "negatives_judged": 4,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.125,
+    "not_judged": 0
+   },
+   "co-change-only": {
+    "flagged_positives": 3,
+    "positives_judged": 4,
+    "recall": 0.75,
+    "flagged_negatives": 0,
+    "negatives_judged": 4,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.375,
+    "not_judged": 0
+   },
+   "combined": {
+    "flagged_positives": 3,
+    "positives_judged": 4,
+    "recall": 0.75,
+    "flagged_negatives": 0,
+    "negatives_judged": 4,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.375,
+    "not_judged": 0
+   }
+  },
+  "latency": {
+   "n": 8,
+   "p50_ms": 0.0087,
+   "p95_ms": 0.0116,
+   "max_ms": 0.0133
+  },
+  "model_pairs": 28,
+  "model_pairs_over_threshold": 3,
+  "repo": "smoke",
+  "sha": "99c3f46aa0",
+  "license": "synthetic",
+  "language": "python",
+  "graph_supported": true,
+  "static_edges": 1,
+  "source_files_at_pin": 8
+ }
+]

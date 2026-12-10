@@ -1,0 +1,1656 @@
+{
+ "cases": [
+  {
+   "events": [
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    },
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 1,
+     "path": "server.conf"
+    },
+    {
+     "agent": "rel",
+     "base_version": 1,
+     "content": "workers=4\nlogging=info\nport=80\ndebug=1\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 3
+    }
+   ],
+   "group": "synthetic",
+   "id": "fresh-1",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "none"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers=4"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "fresh read after the other agent's edit, change kept"
+  },
+  {
+   "events": [
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=2\nlogging=debug\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    },
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 1,
+     "path": "server.conf"
+    },
+    {
+     "agent": "rel",
+     "base_version": 1,
+     "content": "workers=2\nlogging=debug\nport=80\nx=1\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 3
+    }
+   ],
+   "group": "synthetic",
+   "id": "fresh-2",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "none"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "logging=debug"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "fresh read after the other agent's edit, change kept"
+  },
+  {
+   "events": [
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=8080\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    },
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 1,
+     "path": "server.conf"
+    },
+    {
+     "agent": "rel",
+     "base_version": 1,
+     "content": "workers=2\nlogging=info\nport=8080\ny=2\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 3
+    }
+   ],
+   "group": "synthetic",
+   "id": "fresh-3",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "none"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "port=8080"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "fresh read after the other agent's edit, change kept"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-kept-1",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "preserved"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers=4"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "old read, value kept"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\ncache=1\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\ncache=1\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-kept-2",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "preserved"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "cache=1"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "old read, added line kept"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=2\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-kept-3",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "preserved"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [],
+    "must_not_contain": [
+     "logging=info"
+    ],
+    "path": "server.conf"
+   },
+   "title": "old read, deleted line kept"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=debug\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=4\nlogging=debug\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-kept-4",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "preserved"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers=4",
+     "logging=debug"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "old read, two hunks kept"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-lost-1",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "lost"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers=4"
+    ],
+    "must_not_contain": [
+     "workers=2"
+    ],
+    "path": "server.conf"
+   },
+   "title": "old read, value reverted"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\ncache=1\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-lost-2",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "lost"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "cache=1"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "old read, added line dropped"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=2\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-lost-3",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "lost"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [],
+    "must_not_contain": [
+     "logging=info"
+    ],
+    "path": "server.conf"
+   },
+   "title": "old read, deleted line re-added"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=8\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-lost-4",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "lost"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers=4"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "old read, same line, both edited"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=debug\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "replaced=1\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-lost-5",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "lost"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers=4"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "old read, whole file replaced"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=debug\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-partial-1",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "partial"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers=4",
+     "logging=debug"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "old read, partial loss: one of two lines"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\ncache=1\nttl=5\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\ncache=1\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-partial-2",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "partial"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "cache=1",
+     "ttl=5"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "old read, partial loss: added two lines, one kept"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "stale-partial-3",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "partial"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers=4"
+    ],
+    "must_not_contain": [
+     "logging=info"
+    ],
+    "path": "server.conf"
+   },
+   "title": "old read, partial loss: edit plus deletion"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "content": "workers=2\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "missing-base",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "unknown"
+   },
+   "oracle": null,
+   "title": "missing evidence: no declared base (the bytes do drop the other change)"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf"
+    }
+   ],
+   "group": "synthetic",
+   "id": "missing-read",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "unknown"
+   },
+   "oracle": null,
+   "title": "missing evidence: no read reference (the bytes do drop the other change)"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "content": "workers=2\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf"
+    }
+   ],
+   "group": "synthetic",
+   "id": "missing-both",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "unknown"
+   },
+   "oracle": null,
+   "title": "missing evidence: neither base nor read (the bytes do drop the other change)"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "ben",
+     "kind": "read",
+     "observed_version": 1,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ben",
+     "base_version": 1,
+     "content": "workers=4\nlogging=info\nport=80\ntimeout=30\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 4
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "two-writers-one-lost",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "6": "partial"
+   },
+   "oracle": {
+    "after_write": 6,
+    "code": "",
+    "must_contain": [
+     "workers=4",
+     "timeout=30"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "two intermediate writers: ops kept, ben dropped"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "ben",
+     "kind": "read",
+     "observed_version": 1,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ben",
+     "base_version": 1,
+     "content": "workers=4\nlogging=info\nport=80\ntimeout=30\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 4
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\ntimeout=30\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "two-writers-both-kept",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "6": "preserved"
+   },
+   "oracle": {
+    "after_write": 6,
+    "code": "",
+    "must_contain": [
+     "workers=4",
+     "timeout=30"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "two intermediate writers, both kept"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "ben",
+     "kind": "read",
+     "observed_version": 1,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ben",
+     "base_version": 1,
+     "content": "workers=4\nlogging=info\nport=80\ntimeout=30\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 4
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "two-writers-both-lost",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "6": "lost"
+   },
+   "oracle": {
+    "after_write": 6,
+    "code": "",
+    "must_contain": [
+     "workers=4",
+     "timeout=30"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "two intermediate writers, both dropped"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 2,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 2,
+     "content": "workers=4\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 5
+    }
+   ],
+   "group": "synthetic",
+   "id": "lost-then-restored-1",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "lost",
+    "6": "none"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers=4"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "loss at the write, restored by a later edit"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 2,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 2,
+     "content": "workers=4\nlogging=info\nport=80\nbind=0\nextra=1\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 5
+    }
+   ],
+   "group": "synthetic",
+   "id": "lost-then-restored-2",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "lost",
+    "6": "none"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers=4"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "loss at the write, restored by a later edit"
+  },
+  {
+   "events": [
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    },
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 1,
+     "path": "server.conf"
+    },
+    {
+     "agent": "rel",
+     "base_version": 1,
+     "content": "workers=2\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 3
+    }
+   ],
+   "group": "synthetic",
+   "id": "rollback-fresh-1",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "none"
+   },
+   "oracle": null,
+   "title": "rollback after a fresh read"
+  },
+  {
+   "events": [
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    },
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 1,
+     "path": "server.conf"
+    },
+    {
+     "agent": "rel",
+     "base_version": 1,
+     "content": "workers=2\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 3
+    }
+   ],
+   "group": "synthetic",
+   "id": "rollback-fresh-2",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "none"
+   },
+   "oracle": null,
+   "title": "rollback after a fresh read"
+  },
+  {
+   "events": [
+    {
+     "agent": "one",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "a.conf"
+    },
+    {
+     "agent": "two",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "b.conf"
+    },
+    {
+     "agent": "two",
+     "base_version": 0,
+     "content": "y=2\n",
+     "kind": "write",
+     "path": "b.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "one",
+     "base_version": 0,
+     "content": "x=2\n",
+     "kind": "write",
+     "path": "a.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "different-files-1",
+   "initial_files": {
+    "a.conf": "x=1\n",
+    "b.conf": "y=1\n"
+   },
+   "labels": {
+    "3": "none",
+    "4": "none"
+   },
+   "oracle": null,
+   "title": "concurrent edits to different files"
+  },
+  {
+   "events": [
+    {
+     "agent": "one",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "a.conf"
+    },
+    {
+     "agent": "two",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "b.conf"
+    },
+    {
+     "agent": "two",
+     "base_version": 0,
+     "content": "y=2\n",
+     "kind": "write",
+     "path": "b.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "one",
+     "base_version": 0,
+     "content": "x=1\nz=3\n",
+     "kind": "write",
+     "path": "a.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "different-files-2",
+   "initial_files": {
+    "a.conf": "x=1\n",
+    "b.conf": "y=1\n"
+   },
+   "labels": {
+    "3": "none",
+    "4": "none"
+   },
+   "oracle": null,
+   "title": "concurrent edits to different files"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "flag=on\nname=a\nflag=on\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "flag=on\nname=a\nport=1\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "ambiguous-repeated-1",
+   "initial_files": {
+    "server.conf": "flag=on\nname=a\n"
+   },
+   "labels": {
+    "4": "ambiguous"
+   },
+   "oracle": null,
+   "title": "the added line already appears elsewhere"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "a=1\n\n\nb=2\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "a=1\n\nb=2\nc=3\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "ambiguous-repeated-2",
+   "initial_files": {
+    "server.conf": "a=1\n\nb=2\n"
+   },
+   "labels": {
+    "4": "ambiguous"
+   },
+   "oracle": null,
+   "title": "blank-line-only change"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "x=1\ny=2\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "x=1\nx=1\ny=2\nz=3\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic",
+   "id": "ambiguous-repeated-3",
+   "initial_files": {
+    "server.conf": "x=1\nx=1\ny=2\n"
+   },
+   "labels": {
+    "4": "ambiguous"
+   },
+   "oracle": null,
+   "title": "the deleted line text exists elsewhere"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=4\nlogging=info\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers = 4\nlogging=info\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic-hard",
+   "id": "hard-reformatted",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "preserved"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "workers = 4"
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "the change is kept but reformatted (`workers = 4`): text differs, meaning does not"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "workers=2\nlogging=debug\nport=80\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "workers=2\nlogging=\"debug\"\nport=80\nbind=0\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic-hard",
+   "id": "hard-requoted",
+   "initial_files": {
+    "server.conf": "workers=2\nlogging=info\nport=80\n"
+   },
+   "labels": {
+    "4": "preserved"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "",
+    "must_contain": [
+     "logging=\"debug\""
+    ],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "the change is kept but requoted"
+  },
+  {
+   "events": [
+    {
+     "agent": "rel",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "kind": "read",
+     "observed_version": 0,
+     "path": "server.conf"
+    },
+    {
+     "agent": "ops",
+     "base_version": 0,
+     "content": "[a]\nx=1\n\n[b]\ny=1\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 2
+    },
+    {
+     "agent": "rel",
+     "base_version": 0,
+     "content": "[a]\n\n[b]\ny=1\nx=1\n",
+     "kind": "write",
+     "path": "server.conf",
+     "read_seq": 1
+    }
+   ],
+   "group": "synthetic-hard",
+   "id": "hard-moved-section",
+   "initial_files": {
+    "server.conf": "[a]\n\n[b]\ny=1\n"
+   },
+   "labels": {
+    "4": "lost"
+   },
+   "oracle": {
+    "after_write": 4,
+    "code": "import configparser\ncp = configparser.ConfigParser()\ncp.read_string(TEXT)\nassert cp['a']['x'] == '1'",
+    "must_contain": [],
+    "must_not_contain": [],
+    "path": "server.conf"
+   },
+   "title": "the line survives but under a different section: the change is lost from where it mattered"
+  }
+ ],
+ "format": "blackbox-attribution-cases/1",
+ "labelled_by": "hand, from reading each diff, before any result was computed"
+}

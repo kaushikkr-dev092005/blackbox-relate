@@ -62,43 +62,75 @@ class Index:
 
     # ------------------------------------------------------------------------------------------ static test references
     def _static_test_refs(self) -> dict[str, set[str]]:
-        """symbol id -> test node ids whose code names it (a call, a reference or an import). No test is run to produce this."""
+        """symbol id -> test node ids whose code names it. No test is run to produce this.
+
+        A name in test code is mapped to a project symbol three ways, strongest first: through its import (`from pkg import name`, `import pkg` then
+        `pkg.name`), following re-exports in `__init__` files; as a class, which stands for its `__init__`; and, weakest, as a method name that only one
+        project class defines (the receiver's type is not inferred, so these references are labelled `method-name` in `self.ref_kind`)."""
         refs: dict[str, set[str]] = defaultdict(set)
-        qnames = set(self.by_id)
+        self.ref_kind: dict[tuple[str, str], str] = {}
         tests_dir = self.target / "tests"
         if not tests_dir.exists():
             return refs
-        short: dict[str, list[str]] = defaultdict(list)
-        for q in qnames:
-            short[q.rsplit(".", 1)[-1]].append(q)
+        exports = getattr(self.graph, "exports", {}) or {}
+        unique_method: dict[str, str] = {}
+        owners: dict[str, list[str]] = defaultdict(list)
+        for s in self.graph.symbols:
+            if s.kind == "method":
+                owners[s.qname.rsplit(".", 1)[-1]].append(s.id)
+        for name, ids in owners.items():
+            if len(ids) == 1 and not (name.startswith("__") and name.endswith("__")):
+                unique_method[name] = ids[0]
+
+        def to_symbols(q: str | None) -> list[str]:
+            if not q:
+                return []
+            q = exports.get(q.rsplit(".", 1)[0], {}).get(q.rsplit(".", 1)[-1], q) if q not in self.by_id else q
+            if q not in self.by_id:
+                return []
+            sym = self.by_id[q]
+            if sym.kind == "class":
+                init = f"{q}.__init__"
+                return [init] if init in self.by_id else []
+            return [q]
+
         for f in sorted(tests_dir.rglob("test_*.py")):
             try:
-                tree = ast.parse(f.read_text(encoding="utf-8"))
+                tree = ast.parse(f.read_text(encoding="utf-8", errors="replace"))
             except SyntaxError:
                 continue
             rel = f.relative_to(self.target).as_posix()
             imported: dict[str, str] = {}
             for n in ast.walk(tree):
-                if isinstance(n, ast.ImportFrom) and n.module:
+                if isinstance(n, ast.ImportFrom) and n.module and not n.level:
                     for a in n.names:
-                        full = f"{n.module}.{a.name}"
-                        imported[a.asname or a.name] = full
+                        imported[a.asname or a.name] = f"{n.module}.{a.name}"
                 elif isinstance(n, ast.Import):
                     for a in n.names:
-                        imported[a.asname or a.name.split(".")[0]] = a.name
-            for fn in [n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name.startswith("test")]:
-                node_id = f"{rel}::{fn.name}"
-                for n in ast.walk(fn):
-                    name = n.id if isinstance(n, ast.Name) else n.attr if isinstance(n, ast.Attribute) else None
-                    if name is None:
-                        continue
-                    for q in short.get(name, []):
-                        base = n.value.id if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) else None
-                        mod = q.rsplit(".", 1)[0]
-                        if (base and imported.get(base, "").endswith(mod.split(".")[-1])) or imported.get(name, "") == q or imported.get(name, "").endswith(q.split(".", 1)[-1]):
-                            refs[q].add(node_id)
-        return refs
+                        imported[a.asname or a.name.split(".")[0]] = a.name if a.asname else a.name.split(".")[0]
 
+            def visit(fn, node_id):
+                for n in ast.walk(fn):
+                    if isinstance(n, ast.Name) and n.id in imported:
+                        for s in to_symbols(imported[n.id]):
+                            refs[s].add(node_id)
+                            self.ref_kind.setdefault((s, node_id), "import")
+                    elif isinstance(n, ast.Attribute):
+                        base = n.value.id if isinstance(n.value, ast.Name) else None
+                        hit = False
+                        if base in imported:
+                            for s in to_symbols(f"{imported[base]}.{n.attr}"):
+                                refs[s].add(node_id)
+                                self.ref_kind.setdefault((s, node_id), "import")
+                                hit = True
+                        if not hit and n.attr in unique_method:
+                            s = unique_method[n.attr]
+                            refs[s].add(node_id)
+                            self.ref_kind.setdefault((s, node_id), "method-name")
+
+            for fn in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name.startswith("test")]:
+                visit(fn, f"{rel}::{fn.name}")
+        return refs
     # ------------------------------------------------------------------------------------------ resolving the question
     def resolve(self, query: str, text: bool = False) -> dict:
         q = query.strip()
@@ -168,9 +200,11 @@ class Index:
                     score[t] = max(score[t], weight)
                     why[t].append(f"measured coverage: {label}")
             for t in self.static_refs.get(sym, ()):
-                w = 0.9 if hops == 0 else 0.6 / hops
+                weak = self.ref_kind.get((sym, t)) == "method-name"
+                w = (0.9 if hops == 0 else 0.6 / hops) * (0.5 if weak else 1.0)
                 score[t] = max(score[t], w)
-                why[t].append(f"static reference: test code names {'the changed symbol' if hops == 0 else 'a caller ' + str(hops) + ' hop(s) away (' + sym + ')'}")
+                how = "static reference (method name unique in the project; receiver type not inferred)" if weak else "static reference"
+                why[t].append(f"{how}: test code names {'the changed symbol' if hops == 0 else 'a caller ' + str(hops) + ' hop(s) away (' + sym + ')'}")
         return [{"test": t, "score": round(s, 3), "reasons": sorted(set(why[t]))} for t, s in sorted(score.items(), key=lambda kv: (-kv[1], kv[0]))]
 
     # ------------------------------------------------------------------------------------------ the answer

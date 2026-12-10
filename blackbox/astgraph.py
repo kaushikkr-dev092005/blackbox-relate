@@ -45,6 +45,7 @@ class CodeGraph:
     calls: dict[tuple[str, str], dict] = field(default_factory=dict)  # (caller, callee) -> {count, resolution}
     external_calls: int = 0
     unresolved_calls: int = 0
+    exports: dict = field(default_factory=dict)   # improved mode: module -> {name: project symbol} that `from module import name` yields (re-exports followed)
     resolved_calls: int = 0           # call sites mapped to a project symbol (every site is counted exactly once: resolved, external or unresolved)
 
     def by_id(self) -> dict[str, SymbolInfo]:
@@ -324,6 +325,7 @@ def build_code_graph(root: Path | str, package: str = "ledger", improved: bool =
                 for sub in node.body:
                     if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)):
                         scan(sub, f"{cq}.{sub.name}", cq)
+    graph.exports = {m: dict(v) for m, v in exports.items()}
     if improved:
         for (caller, callee), info in list(graph.calls.items()):
             sym = by_qname.get(callee)

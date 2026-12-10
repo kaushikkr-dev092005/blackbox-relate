@@ -1,0 +1,15 @@
+{
+  "format": "blackbox-retrieval-pin/1",
+  "url": "https://github.com/encode/httpx",
+  "sha": "e347fb5e93b91f7cf63a575f595f33db8d90fe20",
+  "pinned_on": "2026-08-13",
+  "license": "BSD-3-Clause",
+  "package": "httpx",
+  "k": 10,
+  "notes": [
+    "The oracle is per-test line coverage of the pinned tests mapped to functions. A function with no executing test is not eligible, so the denominator is the number of functions the test suite actually exercises, not every function.",
+    "Parametrised tests share one node id; async and fixture-driven tests are covered like any other function that coverage.py can attribute.",
+    "A first full run (evals/retrieval/results-first-run) used a static test-reference resolver that did not follow re-exports through httpx/__init__.py: 397 of 413 static predictions were empty. The resolver was fixed for every Python package (and a weaker method-name rule was added, labelled as such) and the run repeated. The oracle and the candidate tests were not changed between runs. Both tables are published.",
+    "The vector predictor is a lexical feature-hashing model (blackbox/embedding.py, frozen: tests/data/embedding_vectors.json pins its output). It is a fallback, not a neural embedding model."
+  ]
+}

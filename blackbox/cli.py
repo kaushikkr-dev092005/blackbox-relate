@@ -306,6 +306,34 @@ def cmd_impact(args) -> int:
     return 0 if r["symbols"] else 3
 
 
+def cmd_eval(args) -> int:
+    from blackbox.evals import runner
+    return runner.main(args.name, Path(args.out) if args.out else None, args.smoke, args)
+
+
+def cmd_bundle(args) -> int:
+    from blackbox import bundle, review
+
+    try:
+        if args.action == "incident":
+            m = bundle.build(Path(args.out or "incident-bundle"))
+            print(f"wrote {args.out or 'incident-bundle'}: {len(m['runs'])} runs, {len(m['scoped_versions'])} scoped file versions; verify with: python -m blackbox bundle verify {args.out or 'incident-bundle'}")
+            return 0
+        if args.action == "verify":
+            problems = bundle.check(Path(args.out))
+            print("bundle verifies: store chains match the pins, snapshots and test outcomes match the store, every file hash matches" if not problems
+                  else "BUNDLE DOES NOT VERIFY:\n  " + "\n  ".join(problems))
+            return 0 if not problems else 1
+        if args.action == "report":
+            r = review.write_report(Path(args.out or "incident-report.md"), github_summary=args.github_summary)
+            print(f"wrote {r['written']}" + (" and appended it to the GitHub job summary" if r["github_summary_appended"] else ""))
+            return 0
+    except (ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="blackbox", description="Blackbox.relate")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -376,6 +404,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--reviewers", action="store_true", help="also suggest reviewers from local Git history, scoped to the affected files")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_impact)
+
+    p = sub.add_parser("eval", help="run one evaluation: attribution | coordination | retrieval (one command each; --smoke is the small offline tier)")
+    p.add_argument("name", choices=["attribution", "coordination", "retrieval"])
+    p.add_argument("--smoke", action="store_true", help="the small offline tier that CI runs")
+    p.add_argument("--out", default=None, help="where to write raw per-case results and the table (default: evals/<name>/results or evals/<name>/smoke)")
+    p.add_argument("--workdir", default=None, help="coordination/retrieval full runs: where to clone the pinned repositories (default: a temp folder)")
+    p.add_argument("--repos", nargs="*", default=None, help="coordination: restrict the full run to these repositories")
+    p.set_defaults(fn=cmd_eval)
+
+    p = sub.add_parser("bundle", help="portable incident evidence: `incident` writes a read-only bundle, `verify` checks one, `report` writes the reviewer report locally")
+    p.add_argument("action", choices=["incident", "verify", "report"])
+    p.add_argument("out", nargs="?", default=None, help="incident: output folder; verify: the bundle folder; report: the markdown file")
+    p.add_argument("--github-summary", action="store_true", help="report: ALSO append to $GITHUB_STEP_SUMMARY (opt-in; does nothing outside GitHub Actions)")
+    p.set_defaults(fn=cmd_bundle)
 
     p = sub.add_parser("export", help="write a *.graph.json (the viewer's input) from a store")
     p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))

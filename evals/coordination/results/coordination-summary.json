@@ -1,0 +1,330 @@
+[
+ {
+  "commits": 2016,
+  "train_commits": 1612,
+  "eval_commits": 404,
+  "positives": 300,
+  "negatives": 300,
+  "leaked_future_commits": 0,
+  "exclusions": {
+   "task_commits": 178,
+   "pairs_with_a_file_missing_at_the_pinned_revision": 9,
+   "files_active_in_the_window": 62
+  },
+  "policies": {
+   "same-file": {
+    "flagged_positives": 0,
+    "positives_judged": 300,
+    "recall": 0.0,
+    "flagged_negatives": 0,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.0,
+    "not_judged": 0
+   },
+   "same-directory": {
+    "flagged_positives": 100,
+    "positives_judged": 300,
+    "recall": 0.333,
+    "flagged_negatives": 40,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.133,
+    "advisory_rate": 0.233,
+    "not_judged": 0
+   },
+   "graph-only": {
+    "flagged_positives": 82,
+    "positives_judged": 300,
+    "recall": 0.273,
+    "flagged_negatives": 0,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.137,
+    "not_judged": 0
+   },
+   "co-change-only": {
+    "flagged_positives": 110,
+    "positives_judged": 300,
+    "recall": 0.367,
+    "flagged_negatives": 30,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.1,
+    "advisory_rate": 0.233,
+    "not_judged": 0
+   },
+   "combined": {
+    "flagged_positives": 154,
+    "positives_judged": 300,
+    "recall": 0.513,
+    "flagged_negatives": 32,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.107,
+    "advisory_rate": 0.31,
+    "not_judged": 0
+   }
+  },
+  "latency": {
+   "n": 600,
+   "p50_ms": 0.212,
+   "p95_ms": 0.5763,
+   "max_ms": 1.1609
+  },
+  "model_pairs": 1460,
+  "model_pairs_over_threshold": 210,
+  "repo": "flask",
+  "url": "https://github.com/pallets/flask",
+  "sha": "49943b5a94413a530761350f04e896f76e8d620e",
+  "license": "BSD-3-Clause",
+  "language": "python",
+  "source_files_at_pin": 83,
+  "graph_supported": true,
+  "static_edges": 72,
+  "note": ""
+ },
+ {
+  "commits": 2803,
+  "train_commits": 2242,
+  "eval_commits": 561,
+  "positives": 128,
+  "negatives": 109,
+  "leaked_future_commits": 0,
+  "exclusions": {
+   "task_commits": 152,
+   "pairs_with_a_file_missing_at_the_pinned_revision": 34,
+   "files_active_in_the_window": 35
+  },
+  "policies": {
+   "same-file": {
+    "flagged_positives": 0,
+    "positives_judged": 128,
+    "recall": 0.0,
+    "flagged_negatives": 0,
+    "negatives_judged": 109,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.0,
+    "not_judged": 0
+   },
+   "same-directory": {
+    "flagged_positives": 79,
+    "positives_judged": 128,
+    "recall": 0.617,
+    "flagged_negatives": 26,
+    "negatives_judged": 109,
+    "false_positive_rate": 0.239,
+    "advisory_rate": 0.443,
+    "not_judged": 0
+   },
+   "graph-only": {
+    "flagged_positives": 63,
+    "positives_judged": 128,
+    "recall": 0.492,
+    "flagged_negatives": 0,
+    "negatives_judged": 109,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.266,
+    "not_judged": 0
+   },
+   "co-change-only": {
+    "flagged_positives": 52,
+    "positives_judged": 128,
+    "recall": 0.406,
+    "flagged_negatives": 0,
+    "negatives_judged": 109,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.219,
+    "not_judged": 0
+   },
+   "combined": {
+    "flagged_positives": 98,
+    "positives_judged": 128,
+    "recall": 0.766,
+    "flagged_negatives": 5,
+    "negatives_judged": 109,
+    "false_positive_rate": 0.046,
+    "advisory_rate": 0.435,
+    "not_judged": 0
+   }
+  },
+  "latency": {
+   "n": 237,
+   "p50_ms": 0.117,
+   "p95_ms": 0.3992,
+   "max_ms": 0.6178
+  },
+  "model_pairs": 1102,
+  "model_pairs_over_threshold": 310,
+  "repo": "requests",
+  "url": "https://github.com/psf/requests",
+  "sha": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+  "license": "Apache-2.0",
+  "language": "python",
+  "source_files_at_pin": 37,
+  "graph_supported": true,
+  "static_edges": 63,
+  "note": ""
+ },
+ {
+  "commits": 1229,
+  "train_commits": 983,
+  "eval_commits": 246,
+  "positives": 300,
+  "negatives": 300,
+  "leaked_future_commits": 0,
+  "exclusions": {
+   "task_commits": 152,
+   "pairs_with_a_file_missing_at_the_pinned_revision": 18,
+   "files_active_in_the_window": 1547
+  },
+  "policies": {
+   "same-file": {
+    "flagged_positives": 0,
+    "positives_judged": 300,
+    "recall": 0.0,
+    "flagged_negatives": 0,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.0,
+    "not_judged": 0
+   },
+   "same-directory": {
+    "flagged_positives": 72,
+    "positives_judged": 300,
+    "recall": 0.24,
+    "flagged_negatives": 8,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.027,
+    "advisory_rate": 0.133,
+    "not_judged": 0
+   },
+   "graph-only": {
+    "flagged_positives": 0,
+    "positives_judged": 0,
+    "recall": null,
+    "flagged_negatives": 0,
+    "negatives_judged": 0,
+    "false_positive_rate": null,
+    "advisory_rate": null,
+    "not_judged": 600
+   },
+   "co-change-only": {
+    "flagged_positives": 50,
+    "positives_judged": 300,
+    "recall": 0.167,
+    "flagged_negatives": 3,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.01,
+    "advisory_rate": 0.088,
+    "not_judged": 0
+   },
+   "combined": {
+    "flagged_positives": 50,
+    "positives_judged": 300,
+    "recall": 0.167,
+    "flagged_negatives": 3,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.01,
+    "advisory_rate": 0.088,
+    "not_judged": 0
+   }
+  },
+  "latency": {
+   "n": 600,
+   "p50_ms": 2.0679,
+   "p95_ms": 24.9252,
+   "max_ms": 80.4692
+  },
+  "model_pairs": 35481,
+  "model_pairs_over_threshold": 4158,
+  "repo": "relate",
+  "url": "https://github.com/relatedb/relate",
+  "sha": "437e1e23be6af9f8fb65bf693b2b5ebae837fa5e",
+  "license": "see the repository (Apache-2.0 per the published relate-wasm package)",
+  "language": "other",
+  "source_files_at_pin": 3264,
+  "graph_supported": false,
+  "static_edges": 0,
+  "note": "graph-only is not available: the other sources are not indexed by the Python call-graph builder, so the combined policy here is co-change only"
+ },
+ {
+  "commits": 1112,
+  "train_commits": 889,
+  "eval_commits": 223,
+  "positives": 300,
+  "negatives": 300,
+  "leaked_future_commits": 0,
+  "exclusions": {
+   "task_commits": 189,
+   "pairs_with_a_file_missing_at_the_pinned_revision": 86,
+   "files_active_in_the_window": 179
+  },
+  "policies": {
+   "same-file": {
+    "flagged_positives": 0,
+    "positives_judged": 300,
+    "recall": 0.0,
+    "flagged_negatives": 0,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.0,
+    "advisory_rate": 0.0,
+    "not_judged": 0
+   },
+   "same-directory": {
+    "flagged_positives": 112,
+    "positives_judged": 300,
+    "recall": 0.373,
+    "flagged_negatives": 87,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.29,
+    "advisory_rate": 0.332,
+    "not_judged": 0
+   },
+   "graph-only": {
+    "flagged_positives": 0,
+    "positives_judged": 0,
+    "recall": null,
+    "flagged_negatives": 0,
+    "negatives_judged": 0,
+    "false_positive_rate": null,
+    "advisory_rate": null,
+    "not_judged": 600
+   },
+   "co-change-only": {
+    "flagged_positives": 90,
+    "positives_judged": 300,
+    "recall": 0.3,
+    "flagged_negatives": 2,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.007,
+    "advisory_rate": 0.153,
+    "not_judged": 0
+   },
+   "combined": {
+    "flagged_positives": 90,
+    "positives_judged": 300,
+    "recall": 0.3,
+    "flagged_negatives": 2,
+    "negatives_judged": 300,
+    "false_positive_rate": 0.007,
+    "advisory_rate": 0.153,
+    "not_judged": 0
+   }
+  },
+  "latency": {
+   "n": 600,
+   "p50_ms": 0.0285,
+   "p95_ms": 0.4559,
+   "max_ms": 1.2558
+  },
+  "model_pairs": 2098,
+  "model_pairs_over_threshold": 361,
+  "repo": "got",
+  "url": "https://github.com/sindresorhus/got",
+  "sha": "089c757a626c8d740f15f84f7bda68cc5723d8cc",
+  "license": "MIT",
+  "language": "typescript",
+  "source_files_at_pin": 183,
+  "graph_supported": false,
+  "static_edges": 0,
+  "note": "graph-only is not available: the typescript sources are not indexed by the Python call-graph builder, so the combined policy here is co-change only"
+ }
+]
