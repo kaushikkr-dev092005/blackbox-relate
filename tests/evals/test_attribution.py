@@ -42,7 +42,7 @@ def test_published_results_are_what_the_code_computes_now(tmp_path):
 def test_pinned_headline_numbers():
     t = json.loads((ROOT / "evals" / "attribution" / "results" / "attribution-table.json").read_text(encoding="utf-8"))["table"]["ALL"]
     b, s, c = t["blackbox"], t["stale-order"], t["chronological"]
-    assert (b["n"], b["tp"], b["fp_false_accusations"], b["fn_missed_loss"], b["tn_verified_negatives"], b["correct_abstentions"], b["errors"]) == (43, 13, 2, 1, 19, 8, 3)
+    assert (b["n"], b["tp"], b["fp_false_accusations"], b["fn_missed_loss"], b["tn_verified_negatives"], b["correct_abstentions"], b["errors"]) == (64, 15, 2, 1, 37, 8, 3)
     assert s["fp_false_accusations"] > b["fp_false_accusations"] and c["fp_false_accusations"] > s["fp_false_accusations"]
     assert s["fn_missed_loss"] == 0, "the order rule catches the section move that the content rule misses: reported, not hidden"
 
@@ -50,4 +50,4 @@ def test_pinned_headline_numbers():
 def test_the_hard_cases_the_method_gets_wrong_are_in_the_published_table():
     text = (ROOT / "evals" / "attribution" / "results" / "RESULTS.md").read_text(encoding="utf-8")
     assert "hard-reformatted" in text and "ERROR" in text and "hard-moved-section" in text
-    assert "## Real captures" in text and "0 writes" in text
+    assert "## Real captures" in text and "21 writes from real Claude Code sessions" in text

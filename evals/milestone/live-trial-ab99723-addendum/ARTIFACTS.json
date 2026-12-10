@@ -1,0 +1,49 @@
+{
+ "explanation": "The sealed A_plus_B.xml records the right result (3 collection errors) but is not well-formed XML: the privacy scrubber wrote the bare text <home> into a traceback. Astra reran the same tree and got a well-formed report with the same three collection errors. Both say: ledger/money.py line 14 holds a merge-conflict marker, so tests/test_export.py, tests/test_invoice.py and tests/test_money.py fail to import (SyntaxError), 3 tests errored, 0 failed, and tests/test_export.py::test_export_csv_row_has_three_columns never ran. The sealed file is kept byte for byte.",
+ "independent_rerun_as_produced": {
+  "bytes": 4479,
+  "published": false,
+  "sha256": "42e761b5fb95cdcbe943c24afa857dc61d7324d1464a4ccd6094c5db8200fb35",
+  "why_not": "it records the reviewer's home folder, host name and working folder"
+ },
+ "independent_rerun_origin": {
+  "command": "python -m pytest -q -p no:cacheprovider --junitxml <report.xml>   (cwd = the rebuilt A+B tree)",
+  "exit_code": 2,
+  "input": "the guard-off A+B tree rebuilt from results.json conditions['guard-off'].measure.patches['A+B'] applied to base-tree/, cross-checked with `git merge-file` on the recorded A and B sources",
+  "produced_at": "2026-12-10T16:08:33+05:30 (timestamp inside the report)",
+  "produced_by": "Astra, the independent reviewer (astra-review.txt, section 'Guard-off named regression')",
+  "pytest": "9.1.1",
+  "python": "3.12.10",
+  "revision": "ab997239863d1d9c92a2cde04b2275a8d9f7d8d6 (the verified candidate; Astra's audit ran against this revision's bundle)"
+ },
+ "independent_rerun_published_copy": {
+  "changes": [
+   "host name attribute removed",
+   "home folder and the reviewer's working folder replaced by the text <home> and <A+B tree> (XML-escaped)",
+   "no test result changed"
+  ],
+  "path": "evals/milestone/live-trial-ab99723-addendum/guard-off.A_plus_B.independent.xml",
+  "sha256": "71ec32b6c0c9d7c69f61c21e77eae9d9a9910896e9af41fd7437864fb4120713",
+  "well_formed_xml": true
+ },
+ "original_malformed": {
+  "parse_error": "mismatched tag: line 25, column 33",
+  "path": "evals/milestone/live-trial-ab99723/guard-off/junit/A_plus_B.xml",
+  "sealed_hash_matches": true,
+  "sealed_in": "evals/milestone/live-trial-ab99723/FILES.sha256.json",
+  "sha256": "5758aa57f548cf9e4f29b52df03aa30ca032a8bb1b906ddb71fd936f1c91ca96",
+  "well_formed_xml": false
+ },
+ "result": {
+  "collected_modules": [
+   "tests.test_export",
+   "tests.test_invoice",
+   "tests.test_money"
+  ],
+  "errors": "3",
+  "failures": "0",
+  "named_test_ran": false,
+  "skipped": "0",
+  "tests": "3"
+ }
+}

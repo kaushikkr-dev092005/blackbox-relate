@@ -51,6 +51,29 @@ def fixture_group() -> list[dict]:
              "initial_files": doc["initial_files"], "events": doc["events"], "labels": {str(k): v for k, v in labels.items()}, "oracle": None}]
 
 
+# (trial, condition) -> {event number in the capture adapter's ordered document: label}. Read from trial-shared-file/guard-off: event 5 is agent-b's write of ledger/money.py (base v0, head v1).
+REAL_LOST = {("trial-shared-file", "guard-off"): {5: "lost"}, ("live-trial-ab99723", "guard-off"): {5: "lost"}}
+
+
+def real_group() -> list[dict]:
+    """Writes of the REAL Claude Code sessions recorded through the instrumented tool (evals/milestone/*). Labels are by reading the diffs and executing the requested-change checks
+    (milestone.INTENTS) on the landed tree: every write is `none` except TWO, the second write to ledger/money.py in trial-shared-file/guard-off and in live-trial-ab99723/guard-off, which replaced agent-a's version
+    from a base read before it (agent-a's thousands separator is absent from the landed tree: `lost`). That label was written after the verdict had been seen, and the group
+    holds two positives (one collision seen in two trials) in 21 writes, so it shows false accusations and two detections, not a detection rate."""
+    from blackbox import capture
+    out = []
+    for results in sorted((ROOT / "evals" / "milestone").glob("*/results.json")):
+        trial = results.parent
+        for cond in sorted(json.loads(results.read_text(encoding="utf-8"))["conditions"]):
+            log = capture.read_log(trial / cond / "capture.jsonl")
+            doc = capture.to_edits(log)
+            labels = {str(i): "none" for i, e in enumerate(doc["events"], 1) if e["kind"] == "write"}
+            labels.update({str(i): v for i, v in REAL_LOST.get((trial.name, cond), {}).items()})
+            out.append({"id": f"real-{trial.name}-{cond}", "group": "real-capture (Claude Code sessions through the instrumented tool)", "title": f"{trial.name} / {cond}",
+                        "initial_files": doc["initial_files"], "events": doc["events"], "labels": labels, "oracle": None})
+    return out
+
+
 # ---------------------------------------------------------------------------------------------- independent oracle
 def state_after(case: dict, seq: int) -> dict[str, str]:
     files = dict(case["initial_files"])
@@ -182,8 +205,13 @@ def render(result: dict) -> str:
             out.append(f"| {m} | {x['tp']} | {x['fp_false_accusations']} | {x['fn_missed_loss']} | {x['tn_verified_negatives']} | {x['abstained_on_real_loss']} | {x['abstained_on_no_loss']} | "
                        f"{x['correct_abstentions']} | {x['unsupported_verdicts']} | {x['abstention_rate']} | {x['errors']} |")
         out.append("")
-    out += ["## Real captures", "", "0 writes. No live Kiro CLI, Claude Code or Codex session has been recorded through the instrumented tool yet, so this group is empty. "
-            "The scripted fixture above is not a substitute and is reported separately.", "", "## Cases where a simpler method ties or wins", ""]
+    real = [r for r in result["rows"] if r["group"].startswith("real-capture")]
+    fa = lambda m: sum(r[m] == "loss" and r["truth"] == "no-loss" for r in real)  # noqa: E731
+    hit = lambda m: sum(r[m] == "loss" and r["truth"] == "loss" for r in real)  # noqa: E731
+    lost = sum(r["truth"] == "loss" for r in real)
+    out += ["## Real captures", "", (f"{len(real)} writes from real Claude Code sessions recorded through the instrumented tool (evals/milestone), labelled by reading the diffs and running the requested-change checks. "
+            f"{lost} write{'s' if lost != 1 else ''} lost another agent's change (the same collision in two separate four-session trials; labels written after the verdict was seen); the rest lost nothing. Detections: blackbox {hit('blackbox')}, stale-order {hit('stale-order')}, chronological {hit('chronological')}. "
+            f"False accusations: blackbox {fa('blackbox')}, stale-order {fa('stale-order')}, chronological {fa('chronological')}. Two positives are not a detection rate, and the simple order rules find them too." if real else "0 writes: no live session has been recorded."), "", "## Cases where a simpler method ties or wins", ""]
     ties = [r for r in result["rows"] if r["truth"] != "unknown" and r["blackbox"] != r["truth"] and (r["stale-order"] == r["truth"] or r["chronological"] == r["truth"])]
     wins = [r for r in result["rows"] if r["truth"] == "loss" and r["blackbox"] == "loss" and r["stale-order"] == "loss" and r["chronological"] == "loss"]
     out.append(f"- All three methods find the loss in {len(wins)} writes: on an outdated read that really dropped the change, the simple order rule is as good.")
@@ -200,7 +228,7 @@ def render(result: dict) -> str:
 
 
 def run(out_dir: Path) -> dict:
-    cases = load_cases() + fixture_group()
+    cases = load_cases() + fixture_group() + real_group()
     result = evaluate(cases)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "attribution-per-write.json").write_text(json.dumps(result["rows"], indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")

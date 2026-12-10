@@ -1,0 +1,103 @@
+[
+ {
+  "action": "check_edit",
+  "outcome": "allow",
+  "payload": {
+   "conflicts": [],
+   "coupling": null,
+   "decision": "allow",
+   "direct": false,
+   "explanation": "ALLOW (claims-policy/1): agent-a editing ledger/money.py.\n  likely affected tests: tests/test_invoice.py::test_receipt_small_invoice, tests/test_money.py::test_fmt_small_amounts, tests/test_money.py::test_to_cents\n  next: Claim ledger/money.py and edit.",
+   "gaps": [],
+   "indexed": true,
+   "next_action": "Claim ledger/money.py and edit.",
+   "owned": false,
+   "path": "ledger/money.py",
+   "policy": "claims-policy/1",
+   "session": "agent-a",
+   "tests": [
+    "tests/test_invoice.py::test_receipt_small_invoice",
+    "tests/test_money.py::test_fmt_small_amounts",
+    "tests/test_money.py::test_to_cents"
+   ]
+  },
+  "seq": 1,
+  "session": "agent-a",
+  "summary": "check ledger/money.py: allow"
+ },
+ {
+  "action": "check_edit",
+  "outcome": "allow",
+  "payload": {
+   "conflicts": [],
+   "coupling": null,
+   "decision": "allow",
+   "direct": false,
+   "explanation": "ALLOW (claims-policy/1): agent-b editing ledger/money.py.\n  likely affected tests: tests/test_invoice.py::test_receipt_small_invoice, tests/test_money.py::test_fmt_small_amounts, tests/test_money.py::test_to_cents\n  next: Claim ledger/money.py and edit.",
+   "gaps": [],
+   "indexed": true,
+   "next_action": "Claim ledger/money.py and edit.",
+   "owned": false,
+   "path": "ledger/money.py",
+   "policy": "claims-policy/1",
+   "session": "agent-b",
+   "tests": [
+    "tests/test_invoice.py::test_receipt_small_invoice",
+    "tests/test_money.py::test_fmt_small_amounts",
+    "tests/test_money.py::test_to_cents"
+   ]
+  },
+  "seq": 2,
+  "session": "agent-b",
+  "summary": "check ledger/money.py: allow"
+ },
+ {
+  "action": "check_edit",
+  "outcome": "allow",
+  "payload": {
+   "conflicts": [],
+   "coupling": null,
+   "decision": "allow",
+   "direct": false,
+   "explanation": "ALLOW (claims-policy/1): agent-b editing ledger/export.py.\n  likely affected tests: tests/test_export.py::test_export_csv_header, tests/test_export.py::test_export_csv_row_has_three_columns\n  next: Claim ledger/export.py and edit.",
+   "gaps": [],
+   "indexed": true,
+   "next_action": "Claim ledger/export.py and edit.",
+   "owned": false,
+   "path": "ledger/export.py",
+   "policy": "claims-policy/1",
+   "session": "agent-b",
+   "tests": [
+    "tests/test_export.py::test_export_csv_header",
+    "tests/test_export.py::test_export_csv_row_has_three_columns"
+   ]
+  },
+  "seq": 3,
+  "session": "agent-b",
+  "summary": "check ledger/export.py: allow"
+ },
+ {
+  "action": "claim",
+  "outcome": "granted",
+  "payload": null,
+  "seq": 4,
+  "session": "agent-a",
+  "summary": "claim ledger/money.py: granted"
+ },
+ {
+  "action": "claim",
+  "outcome": "held",
+  "payload": null,
+  "seq": 5,
+  "session": "agent-b",
+  "summary": "claim ledger/export.py, ledger/money.py: held by agent-a"
+ },
+ {
+  "action": "run_tests",
+  "outcome": "passed",
+  "payload": null,
+  "seq": 6,
+  "session": "agent-a",
+  "summary": "ran all: 6 passed, 0 failed"
+ }
+]

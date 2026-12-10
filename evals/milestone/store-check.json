@@ -1,0 +1,150 @@
+{
+ "all_original_eight_identical": true,
+ "baseline_commit": "2ba7f64",
+ "baseline_heads": {
+  "control": {
+   "baseline": "a95888966676a819bda112bc406bbe7dc9300c134a25661a98f85cd8b66589d4",
+   "identical": true,
+   "now": "a95888966676a819bda112bc406bbe7dc9300c134a25661a98f85cd8b66589d4"
+  },
+  "fix-both": {
+   "baseline": "600d7180e34891515cead12f7c6599f0335030f803641dbe071398edb1e55431",
+   "identical": true,
+   "now": "600d7180e34891515cead12f7c6599f0335030f803641dbe071398edb1e55431"
+  },
+  "fix-both-replay": {
+   "baseline": "22a91d191bc660508e42af3c886756ec14c7f78443c47309f869839e883cdfbf",
+   "identical": true,
+   "now": "22a91d191bc660508e42af3c886756ec14c7f78443c47309f869839e883cdfbf"
+  },
+  "fix-hallucination": {
+   "baseline": "13462087baad78cb91b8ea83c38ccee4ddb56de3940e20ca6991aec57534f5d6",
+   "identical": true,
+   "now": "13462087baad78cb91b8ea83c38ccee4ddb56de3940e20ca6991aec57534f5d6"
+  },
+  "fix-hallucination-replay": {
+   "baseline": "5988ae35326f80aafb0fce1aa252159c05c346f8569b2884694347f31d75da90",
+   "identical": true,
+   "now": "5988ae35326f80aafb0fce1aa252159c05c346f8569b2884694347f31d75da90"
+  },
+  "fix-race": {
+   "baseline": "b1ef96a234098ec6a5a727ab269356f06592dde5bcb0d6617bd1c32bf5183c57",
+   "identical": true,
+   "now": "b1ef96a234098ec6a5a727ab269356f06592dde5bcb0d6617bd1c32bf5183c57"
+  },
+  "fix-race-replay": {
+   "baseline": "656ee3415b8280a41d39ddca5fb4b38c2a8ebded3ef0134f4d566c9e98790bdb",
+   "identical": true,
+   "now": "656ee3415b8280a41d39ddca5fb4b38c2a8ebded3ef0134f4d566c9e98790bdb"
+  },
+  "planted": {
+   "baseline": "83a4402d5454b06f1fa83423555382137c555c40341c823f14eb6d8e99e017a3",
+   "identical": true,
+   "now": "83a4402d5454b06f1fa83423555382137c555c40341c823f14eb6d8e99e017a3"
+  }
+ },
+ "candidate": "605cd1bc2a659d5867efa40cba7d2a5c9cbc405a",
+ "committed_store_untouched": true,
+ "controls": {
+  "config-kept": {
+   "expected_clobbered_edge": false,
+   "expected_verdict": "stale_read_preserved",
+   "observed_clobbered_edges": [],
+   "observed_verdict_live": "stale_read_preserved",
+   "observed_verdict_stored": "stale_read_preserved",
+   "pass": true
+  },
+  "config-lost": {
+   "expected_clobbered_edge": true,
+   "expected_verdict": "lost_update",
+   "observed_clobbered_edges": [
+    {
+     "effect": "removed",
+     "end": "still missing",
+     "lost": 3,
+     "run": "config-lost",
+     "write": 4
+    }
+   ],
+   "observed_verdict_live": "lost_update",
+   "observed_verdict_stored": "lost_update",
+   "pass": true
+  },
+  "config-withheld": {
+   "expected_clobbered_edge": false,
+   "expected_verdict": "unassessable",
+   "observed_clobbered_edges": [],
+   "observed_verdict_live": "unassessable",
+   "observed_verdict_stored": "unassessable",
+   "pass": true
+  }
+ },
+ "kept_control_has_clobbered_edge": false,
+ "new_runs": [
+  "config-kept",
+  "config-lost",
+  "config-withheld"
+ ],
+ "pin_count": 11,
+ "pin_ids": [
+  "config-kept",
+  "config-lost",
+  "config-withheld",
+  "control",
+  "fix-both",
+  "fix-both-replay",
+  "fix-hallucination",
+  "fix-hallucination-replay",
+  "fix-race",
+  "fix-race-replay",
+  "planted"
+ ],
+ "rebuild_twice": {
+  "all_chains_verify_after_rebuild": true,
+  "assessments": 51,
+  "clobbered_edges": 3,
+  "edge_sets_identical_after_each_rebuild": true,
+  "event_chain_heads_identical_to_committed_pins": true,
+  "kept_control_has_clobbered_edge_after_rebuild": false,
+  "rebuilt_equals_committed_derived_data": true,
+  "stale_edges": 4,
+  "verdicts_identical": true
+ },
+ "run_count": 11,
+ "run_ids": [
+  "config-kept",
+  "config-lost",
+  "config-withheld",
+  "control",
+  "fix-both",
+  "fix-both-replay",
+  "fix-hallucination",
+  "fix-hallucination-replay",
+  "fix-race",
+  "fix-race-replay",
+  "planted"
+ ],
+ "run_ids_match_pin_ids": true,
+ "store_heads_equal_pins": true,
+ "store_sha256": "0a7de21d3c21438a1f1ed7bf410d678d9d4f301804b1a74e7b6b65d2768590f1",
+ "uncommitted_changes": [],
+ "verify_cli": {
+  "exit_code": 0,
+  "output": [
+   "OK        config-kept           4 events  head 3a5cf78ab8e75b55...",
+   "OK        config-lost           4 events  head 11cf8aa902982884...",
+   "OK        config-withheld       4 events  head ac22c4c7edb6cb9a...",
+   "OK        control             103 events  head a95888966676a819...",
+   "OK        fix-both            150 events  head 600d7180e3489151...",
+   "OK        fix-both-replay     151 events  head 22a91d191bc66050...",
+   "OK        fix-hallucination   150 events  head 13462087baad78cb...",
+   "OK        fix-hallucination-replay  150 events  head 5988ae35326f80aa...",
+   "OK        fix-race            150 events  head b1ef96a234098ec6...",
+   "OK        fix-race-replay     153 events  head 656ee3415b8280a4...",
+   "OK        planted             150 events  head 83a4402d5454b06f...",
+   "",
+   "verify: 11/11 runs intact",
+   "pinned head hashes from trace.pins.json: all match"
+  ]
+ }
+}

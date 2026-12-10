@@ -56,6 +56,7 @@ class CaptureWorkspace:
         self.root = Path(root).resolve()
         self.log_path = Path(log)
         self._lock = threading.RLock()
+        self.writable: tuple[str, ...] | None = None     # an experiment can restrict edits to these path prefixes
         self._versions: dict[str, list[dict]] = {}       # path -> [{no, sha, content, writer, event}]
         self._n = 0
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
@@ -124,6 +125,8 @@ class CaptureWorkspace:
             fail = None
             try:
                 p = self._resolve(path)
+                if self.writable is not None and not path.startswith(self.writable):
+                    raise CaptureError(f"{path} is not writable in this run (writable: {", ".join(self.writable)})")
                 before_text = p.read_text(encoding="utf-8") if p.exists() else ""      # a file that does not exist yet starts as empty text
                 head = self._observe(session, path, before_text)
                 if base_token is not None:
@@ -260,6 +263,13 @@ def supported_claims(source: str) -> dict[str, bool]:
 
 
 # ---------------------------------------------------------------------------------------------- sanitising
+def scrub_report(text: str, home_hints: list[str] | None = None) -> str:
+    """A raw test report made safe to publish: the machine name (JUnit records it) and any home path or user name are removed."""
+    import re as _re
+    text = sanitize_text(_re.sub(r'\s+hostname="[^"]*"', "", text), home_hints)
+    return _re.sub(r"<(home|user|redacted:[a-z-]+)>", r"&lt;\1&gt;", text)      # the placeholders are text inside an XML report: a bare `<home>` makes the file malformed
+
+
 SECRET_PATTERNS = [
     (re.compile(r"sk-[A-Za-z0-9_-]{16,}"), "<redacted:api-key>"),
     (re.compile(r"AKIA[0-9A-Z]{16}"), "<redacted:aws-key>"),

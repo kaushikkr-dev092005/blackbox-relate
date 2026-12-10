@@ -1,0 +1,26 @@
+[
+ {
+  "action": "run_tests",
+  "outcome": "passed",
+  "payload": null,
+  "seq": 1,
+  "session": "agent-a",
+  "summary": "ran all: 6 passed, 0 failed"
+ },
+ {
+  "action": "run_tests",
+  "outcome": "failed",
+  "payload": null,
+  "seq": 2,
+  "session": "agent-b",
+  "summary": "ran all: 5 passed, 1 failed"
+ },
+ {
+  "action": "run_tests",
+  "outcome": "passed",
+  "payload": null,
+  "seq": 3,
+  "session": "agent-b",
+  "summary": "ran all: 6 passed, 0 failed"
+ }
+]

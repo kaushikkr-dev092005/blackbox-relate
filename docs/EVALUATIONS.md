@@ -14,7 +14,7 @@ Nothing from another project's published results is copied into these tables.
 
 Ground truth: a hand label per write, written before any result was computed and frozen by hash (`evals/attribution/FROZEN.json`; the run refuses to start if `cases.json` changed),
 cross-checked by an independent oracle (pytest on the file state after the write: 23 of 23 agree). 43 labelled writes: 34 synthetic, 3 synthetic-hard, 6 from the scripted capture fixture.
-**Real captures: 0** (none recorded; see [CAPTURE.md](CAPTURE.md)).
+**Real captures** are a separate group, not in the table below: 17 writes from the four real Claude Code trials in [MILESTONE.md](MILESTONE.md), of which exactly one lost another agent's change (labelled after the verdict was seen). Blackbox, the order rule and the flat log each find that one and accuse nothing falsely. One positive is not a detection rate. The ALL table in `evals/attribution/results/RESULTS.md` includes the group (n = 60).
 
 | method | TP | false accusations | missed loss | verified negatives | correct abstentions | unsupported verdicts |
 |---|---:|---:|---:|---:|---:|---:|

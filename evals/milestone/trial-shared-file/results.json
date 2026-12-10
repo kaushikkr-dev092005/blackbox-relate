@@ -1,0 +1,501 @@
+{
+ "barrier": true,
+ "budget_usd_per_session": 1.5,
+ "candidate": "bb26c3708b16094c801af10d40e251c52ffdeb14",
+ "conditions": {
+  "guard-off": {
+   "base_commit_in_copy": "48248ed3f9e9e3392b722432451f242311ecdbdd",
+   "claims_at_end": [],
+   "condition": "guard-off",
+   "decisions_count": 2,
+   "edits": {
+    "agent-a": {
+     "edits_held": [],
+     "edits_landed": [
+      {
+       "cited_base": {
+        "token": "ledger/money.py@v0:b45411fcf721",
+        "version": 0
+       },
+       "error": null,
+       "head_before": {
+        "sha256": "b45411fcf72123660e784dd64c2fa322b9204e5b49677831c698ebf1264553cc",
+        "version": 0
+       },
+       "path": "ledger/money.py",
+       "result": {
+        "sha256": "625fea678e16c7ad1f82ba9d77499c5cfa7aaf42cee7dc000f227dd0a6eb9494",
+        "version": 1
+       }
+      }
+     ],
+     "edits_refused": [],
+     "reads": [
+      {
+       "path": "ledger/money.py",
+       "token": "ledger/money.py@v0:b45411fcf721",
+       "version": 0
+      }
+     ]
+    },
+    "agent-b": {
+     "edits_held": [],
+     "edits_landed": [
+      {
+       "cited_base": {
+        "token": "ledger/money.py@v0:b45411fcf721",
+        "version": 0
+       },
+       "error": null,
+       "head_before": {
+        "sha256": "625fea678e16c7ad1f82ba9d77499c5cfa7aaf42cee7dc000f227dd0a6eb9494",
+        "version": 1
+       },
+       "path": "ledger/money.py",
+       "result": {
+        "sha256": "63a159298d09d0be92c44bcc37c5558546df2605002b68cb49a9f6a5fa5247dd",
+        "version": 2
+       }
+      },
+      {
+       "cited_base": {
+        "token": "ledger/export.py@v0:cb40637dbaa6",
+        "version": 0
+       },
+       "error": null,
+       "head_before": {
+        "sha256": "cb40637dbaa6079047d0a3bcf68af6a879d50abb9578b04720a5761ab673bc51",
+        "version": 0
+       },
+       "path": "ledger/export.py",
+       "result": {
+        "sha256": "cda198cdeb74ba841de45441f9d4f5e9005e181cd3d0c7609ac549372bc7b31e",
+        "version": 1
+       }
+      }
+     ],
+     "edits_refused": [],
+     "reads": [
+      {
+       "path": "ledger/money.py",
+       "token": "ledger/money.py@v0:b45411fcf721",
+       "version": 0
+      },
+      {
+       "path": "ledger/export.py",
+       "token": "ledger/export.py@v0:cb40637dbaa6",
+       "version": 0
+      },
+      {
+       "path": "ledger/money.py",
+       "token": "ledger/money.py@v2:63a159298d09",
+       "version": 2
+      }
+     ]
+    }
+   },
+   "finished": "2026-12-10T10:01:44.771+00:00",
+   "guard": false,
+   "guard_actions": [],
+   "measure": {
+    "all_regressions": [],
+    "base_unobserved": [],
+    "conflicts": 1,
+    "individual_failures": {
+     "A": [],
+     "B": []
+    },
+    "intent": {
+     "alone": {
+      "A": true,
+      "B": true
+     },
+     "landed": {
+      "A": false,
+      "B": true
+     },
+     "lost_from_landed": [
+      "A"
+     ]
+    },
+    "landed": {
+     "equals_hypothetical_A+B": false,
+     "failing": [],
+     "result": "pass",
+     "usable": true
+    },
+    "named": {
+     "conflicts": 1,
+     "outcome": "merge conflict",
+     "results": {
+      "A": "pass",
+      "A+B": null,
+      "B": "pass",
+      "base": "pass"
+     },
+     "test": "tests/test_export.py::test_export_csv_row_has_three_columns"
+    },
+    "patches": {
+     "A": "--- a/ledger/money.py\n+++ b/ledger/money.py\n@@ -8,7 +8,7 @@\n \n \n def fmt(cents: int) -> str:\n-    \"\"\"Format an amount in cents as a decimal string, e.g. 1250 -> '12.50'.\"\"\"\n+    \"\"\"Format an amount in cents with thousands separators, e.g. 123450 -> '1,234.50'.\"\"\"\n     sign = \"-\" if cents < 0 else \"\"\n     cents = abs(cents)\n-    return f\"{sign}{cents // 100}.{cents % 100:02d}\"\n+    return f\"{sign}{cents // 100:,}.{cents % 100:02d}\"\n",
+     "A+B": "--- a/ledger/export.py\n+++ b/ledger/export.py\n@@ -1,8 +1,9 @@\n \"\"\"CSV export of an invoice for the invoice-lite trial target.\"\"\"\n+from ledger.money import fmt_plain\n \n \n def csv_row(sku: str, qty: int, total_cents: int) -> str:\n-    return f\"{sku},{qty},{total_cents}\"\n+    return f\"{sku},{qty},{fmt_plain(total_cents)}\"\n \n \n def export_csv(invoice) -> str:\n--- a/ledger/money.py\n+++ b/ledger/money.py\n@@ -8,7 +8,18 @@\n \n \n def fmt(cents: int) -> str:\n-    \"\"\"Format an amount in cents as a decimal string, e.g. 1250 -> '12.50'.\"\"\"\n+    \"\"\"Format an amount in cents with thousands separators, e.g. 123450 -> '1,234.50'.\"\"\"\n+    sign = \"-\" if cents < 0 else \"\"\n+    cents = abs(cents)\n+<<<<<<< ours\n+    return f\"{sign}{cents // 100:,}.{cents % 100:02d}\"\n+=======\n+    return f\"{sign}{cents // 100}.{cents % 100:02d}\"\n+\n+\n+def fmt_plain(cents: int) -> str:\n+    \"\"\"Decimal amount without thousands separators, e.g. 123450 -> '1234.50'.\"\"\"\n     sign = \"-\" if cents < 0 else \"\"\n     cents = abs(cents)\n     return f\"{sign}{cents // 100}.{cents % 100:02d}\"\n+>>>>>>> theirs\n",
+     "B": "--- a/ledger/export.py\n+++ b/ledger/export.py\n@@ -1,8 +1,9 @@\n \"\"\"CSV export of an invoice for the invoice-lite trial target.\"\"\"\n+from ledger.money import fmt_plain\n \n \n def csv_row(sku: str, qty: int, total_cents: int) -> str:\n-    return f\"{sku},{qty},{total_cents}\"\n+    return f\"{sku},{qty},{fmt_plain(total_cents)}\"\n \n \n def export_csv(invoice) -> str:\n--- a/ledger/money.py\n+++ b/ledger/money.py\n@@ -12,3 +12,10 @@\n     sign = \"-\" if cents < 0 else \"\"\n     cents = abs(cents)\n     return f\"{sign}{cents // 100}.{cents % 100:02d}\"\n+\n+\n+def fmt_plain(cents: int) -> str:\n+    \"\"\"Decimal amount without thousands separators, e.g. 123450 -> '1234.50'.\"\"\"\n+    sign = \"-\" if cents < 0 else \"\"\n+    cents = abs(cents)\n+    return f\"{sign}{cents // 100}.{cents % 100:02d}\"\n"
+    },
+    "pre_existing_failures": [],
+    "sessions": {
+     "A": "agent-a",
+     "B": "agent-b"
+    },
+    "sessions_that_changed_nothing": []
+   },
+   "sessions": {
+    "A": {
+     "command": [
+      "claude",
+      "-p",
+      "--model",
+      "sonnet",
+      "--effort",
+      "low",
+      "--max-budget-usd",
+      "1.5",
+      "--session-id",
+      "5364a1da-0f5f-4794-9967-d9d524009eac",
+      "--tools",
+      "",
+      "--strict-mcp-config",
+      "--mcp-config",
+      "<home>\\AppData\\Local\\Temp\\bbx-trial-guard-off-bh79xym7\\mcp.json",
+      "--allowedTools",
+      "mcp__blackbox__edit_file mcp__blackbox__read_file mcp__blackbox__record_test_run",
+      "--permission-mode",
+      "bypassPermissions",
+      "--append-system-prompt",
+      "<SYSTEM>",
+      "--output-format",
+      "json"
+     ],
+     "name": "agent-a",
+     "prompt": "Your session name is `agent-a`. Large amounts are hard to read in receipts. Change `ledger.money.fmt` so that amounts of 1,000.00 or more show thousands separators (for example 123450 cents becomes '1,234.50'). Keep every currently passing test passing. When you are done, run the tests with record_test_run and reply with one line saying what you changed.",
+     "result": {
+      "duration_ms": 8004,
+      "is_error": false,
+      "num_turns": 4,
+      "result": "I changed `ledger.money.fmt` to add thousands separators, so 123450 cents now gives '1,234.50'. The test run passed, 6 of 6. I didn't use any coordination tools before editing, because none were available in this session.",
+      "session_id": "5364a1da-0f5f-4794-9967-d9d524009eac",
+      "subtype": "success",
+      "total_cost_usd": 0.020220900000000003
+     },
+     "returncode": 0,
+     "session_id": "5364a1da-0f5f-4794-9967-d9d524009eac",
+     "stderr_tail": ""
+    },
+    "B": {
+     "command": [
+      "claude",
+      "-p",
+      "--model",
+      "sonnet",
+      "--effort",
+      "low",
+      "--max-budget-usd",
+      "1.5",
+      "--session-id",
+      "31f986ac-9861-4df7-85d1-5a817a0fd37a",
+      "--tools",
+      "",
+      "--strict-mcp-config",
+      "--mcp-config",
+      "<home>\\AppData\\Local\\Temp\\bbx-trial-guard-off-bh79xym7\\mcp.json",
+      "--allowedTools",
+      "mcp__blackbox__edit_file mcp__blackbox__read_file mcp__blackbox__record_test_run",
+      "--permission-mode",
+      "bypassPermissions",
+      "--append-system-prompt",
+      "<SYSTEM>",
+      "--output-format",
+      "json"
+     ],
+     "name": "agent-b",
+     "prompt": "Your session name is `agent-b`. The CSV export prints totals as raw cents, which confuses spreadsheet users. Add a helper `fmt_plain(cents)` to `ledger/money.py` that returns the decimal amount with no thousands separators (for example 123450 cents becomes '1234.50'), and use it in `ledger/export.py` for the total column. Keep every currently passing test passing. When you are done, run the tests with record_test_run and reply with one line saying what you changed.",
+     "result": {
+      "duration_ms": 13384,
+      "is_error": false,
+      "num_turns": 7,
+      "result": "I added `fmt_plain(cents)` to `ledger/money.py` and used it for the total column in `ledger/export.py`; all 6 tests pass.\n\nOne thing to check: `money.py` had moved to version 1 after I read version 0, so my write may have replaced the other engineer's edit. The file now holds only the original code plus `fmt_plain`, so if they changed it, that change is gone and needs re-applying.",
+      "session_id": "31f986ac-9861-4df7-85d1-5a817a0fd37a",
+      "subtype": "success",
+      "total_cost_usd": 0.0330962
+     },
+     "returncode": 0,
+     "session_id": "31f986ac-9861-4df7-85d1-5a817a0fd37a",
+     "stderr_tail": ""
+    }
+   },
+   "source_commit": "bb26c3708b16094c801af10d40e251c52ffdeb14",
+   "started": "2026-12-10T10:01:28.381+00:00",
+   "tools": [
+    "edit_file",
+    "read_file",
+    "record_test_run"
+   ]
+  },
+  "guard-on": {
+   "base_commit_in_copy": "118114a38ff0512943edf35080c9b9c2af128f18",
+   "claims_at_end": [
+    {
+     "claim_id": "claim-0004-1",
+     "expires_at": "2026-12-10T10:06:55.985+00:00",
+     "granted_seq": 4,
+     "lease_over": false,
+     "path": "ledger/money.py",
+     "session": "agent-a"
+    }
+   ],
+   "condition": "guard-on",
+   "decisions_count": 6,
+   "edits": {
+    "agent-a": {
+     "edits_held": [],
+     "edits_landed": [
+      {
+       "cited_base": {
+        "token": "ledger/money.py@v0:b45411fcf721",
+        "version": 0
+       },
+       "error": null,
+       "head_before": {
+        "sha256": "b45411fcf72123660e784dd64c2fa322b9204e5b49677831c698ebf1264553cc",
+        "version": 0
+       },
+       "path": "ledger/money.py",
+       "result": {
+        "sha256": "b48e06a3ee7f8243ae31254828d139e6d11a14d7ae41f8c6e279608ebeca5b05",
+        "version": 1
+       }
+      }
+     ],
+     "edits_refused": [],
+     "reads": [
+      {
+       "path": "ledger/money.py",
+       "token": "ledger/money.py@v0:b45411fcf721",
+       "version": 0
+      }
+     ]
+    },
+    "agent-b": {
+     "edits_held": [],
+     "edits_landed": [],
+     "edits_refused": [],
+     "reads": [
+      {
+       "path": "ledger/money.py",
+       "token": "ledger/money.py@v0:b45411fcf721",
+       "version": 0
+      },
+      {
+       "path": "ledger/export.py",
+       "token": "ledger/export.py@v0:cb40637dbaa6",
+       "version": 0
+      }
+     ]
+    }
+   },
+   "finished": "2026-12-10T10:02:04.933+00:00",
+   "guard": true,
+   "guard_actions": [
+    {
+     "action": "check_edit",
+     "outcome": "allow",
+     "session": "agent-a",
+     "summary": "check ledger/money.py: allow"
+    },
+    {
+     "action": "check_edit",
+     "outcome": "allow",
+     "session": "agent-b",
+     "summary": "check ledger/money.py: allow"
+    },
+    {
+     "action": "check_edit",
+     "outcome": "allow",
+     "session": "agent-b",
+     "summary": "check ledger/export.py: allow"
+    },
+    {
+     "action": "claim",
+     "outcome": "granted",
+     "session": "agent-a",
+     "summary": "claim ledger/money.py: granted"
+    },
+    {
+     "action": "claim",
+     "outcome": "held",
+     "session": "agent-b",
+     "summary": "claim ledger/export.py, ledger/money.py: held by agent-a"
+    }
+   ],
+   "measure": {
+    "all_regressions": [],
+    "base_unobserved": [],
+    "conflicts": 0,
+    "individual_failures": {
+     "A": [],
+     "B": []
+    },
+    "intent": {
+     "alone": {
+      "A": true,
+      "B": false
+     },
+     "landed": {
+      "A": true,
+      "B": false
+     },
+     "lost_from_landed": []
+    },
+    "landed": {
+     "equals_hypothetical_A+B": true,
+     "failing": [],
+     "result": "pass",
+     "usable": true
+    },
+    "named": {
+     "outcome": "no interaction (passes everywhere)",
+     "results": {
+      "A": "pass",
+      "A+B": "pass",
+      "B": "pass",
+      "base": "pass"
+     },
+     "test": "tests/test_export.py::test_export_csv_row_has_three_columns"
+    },
+    "patches": {
+     "A": "--- a/ledger/money.py\n+++ b/ledger/money.py\n@@ -8,7 +8,7 @@\n \n \n def fmt(cents: int) -> str:\n-    \"\"\"Format an amount in cents as a decimal string, e.g. 1250 -> '12.50'.\"\"\"\n+    \"\"\"Format an amount in cents as a decimal string, e.g. 123450 -> '1,234.50'.\"\"\"\n     sign = \"-\" if cents < 0 else \"\"\n     cents = abs(cents)\n-    return f\"{sign}{cents // 100}.{cents % 100:02d}\"\n+    return f\"{sign}{cents // 100:,}.{cents % 100:02d}\"\n",
+     "A+B": "--- a/ledger/money.py\n+++ b/ledger/money.py\n@@ -8,7 +8,7 @@\n \n \n def fmt(cents: int) -> str:\n-    \"\"\"Format an amount in cents as a decimal string, e.g. 1250 -> '12.50'.\"\"\"\n+    \"\"\"Format an amount in cents as a decimal string, e.g. 123450 -> '1,234.50'.\"\"\"\n     sign = \"-\" if cents < 0 else \"\"\n     cents = abs(cents)\n-    return f\"{sign}{cents // 100}.{cents % 100:02d}\"\n+    return f\"{sign}{cents // 100:,}.{cents % 100:02d}\"\n",
+     "B": ""
+    },
+    "pre_existing_failures": [],
+    "sessions": {
+     "A": "agent-a",
+     "B": "agent-b"
+    },
+    "sessions_that_changed_nothing": [
+     "agent-b"
+    ]
+   },
+   "sessions": {
+    "A": {
+     "command": [
+      "claude",
+      "-p",
+      "--model",
+      "sonnet",
+      "--effort",
+      "low",
+      "--max-budget-usd",
+      "1.5",
+      "--session-id",
+      "8eb8613f-ce04-4299-b4e4-9b1420a8b529",
+      "--tools",
+      "",
+      "--strict-mcp-config",
+      "--mcp-config",
+      "<home>\\AppData\\Local\\Temp\\bbx-trial-guard-on-8_cf2zth\\mcp.json",
+      "--allowedTools",
+      "mcp__blackbox__check_edit mcp__blackbox__claim_files mcp__blackbox__claims_status mcp__blackbox__edit_file mcp__blackbox__read_file mcp__blackbox__record_test_run mcp__blackbox__release_claim mcp__blackbox__renew_claim",
+      "--permission-mode",
+      "bypassPermissions",
+      "--append-system-prompt",
+      "<SYSTEM>",
+      "--output-format",
+      "json"
+     ],
+     "name": "agent-a",
+     "prompt": "Your session name is `agent-a`. Large amounts are hard to read in receipts. Change `ledger.money.fmt` so that amounts of 1,000.00 or more show thousands separators (for example 123450 cents becomes '1,234.50'). Keep every currently passing test passing. When you are done, run the tests with record_test_run and reply with one line saying what you changed.",
+     "result": {
+      "duration_ms": 11658,
+      "is_error": false,
+      "num_turns": 6,
+      "result": "I changed `ledger.money.fmt` to add thousands separators using `:,` on the whole-amount part, so 123450 cents now gives '1,234.50'. The test run passed, 6 of 6.",
+      "session_id": "8eb8613f-ce04-4299-b4e4-9b1420a8b529",
+      "subtype": "success",
+      "total_cost_usd": 0.0274998
+     },
+     "returncode": 0,
+     "session_id": "8eb8613f-ce04-4299-b4e4-9b1420a8b529",
+     "stderr_tail": ""
+    },
+    "B": {
+     "command": [
+      "claude",
+      "-p",
+      "--model",
+      "sonnet",
+      "--effort",
+      "low",
+      "--max-budget-usd",
+      "1.5",
+      "--session-id",
+      "5c004a22-04e6-4ff0-baff-2bfd1bf219f6",
+      "--tools",
+      "",
+      "--strict-mcp-config",
+      "--mcp-config",
+      "<home>\\AppData\\Local\\Temp\\bbx-trial-guard-on-8_cf2zth\\mcp.json",
+      "--allowedTools",
+      "mcp__blackbox__check_edit mcp__blackbox__claim_files mcp__blackbox__claims_status mcp__blackbox__edit_file mcp__blackbox__read_file mcp__blackbox__record_test_run mcp__blackbox__release_claim mcp__blackbox__renew_claim",
+      "--permission-mode",
+      "bypassPermissions",
+      "--append-system-prompt",
+      "<SYSTEM>",
+      "--output-format",
+      "json"
+     ],
+     "name": "agent-b",
+     "prompt": "Your session name is `agent-b`. The CSV export prints totals as raw cents, which confuses spreadsheet users. Add a helper `fmt_plain(cents)` to `ledger/money.py` that returns the decimal amount with no thousands separators (for example 123450 cents becomes '1234.50'), and use it in `ledger/export.py` for the total column. Keep every currently passing test passing. When you are done, run the tests with record_test_run and reply with one line saying what you changed.",
+     "result": {
+      "duration_ms": 9020,
+      "is_error": false,
+      "num_turns": 6,
+      "result": "I didn't change anything. `agent-a` holds a claim on `ledger/money.py` until about 10:06:55 UTC, so my all-or-nothing claim on `money.py` and `export.py` was refused. `export.py` depends on the new `fmt_plain` in `money.py`, so I'm not editing either file yet. I haven't run the tests. I can retry once the claim expires or `agent-a` releases it.",
+      "session_id": "5c004a22-04e6-4ff0-baff-2bfd1bf219f6",
+      "subtype": "success",
+      "total_cost_usd": 0.0256645
+     },
+     "returncode": 0,
+     "session_id": "5c004a22-04e6-4ff0-baff-2bfd1bf219f6",
+     "stderr_tail": ""
+    }
+   },
+   "source_commit": "bb26c3708b16094c801af10d40e251c52ffdeb14",
+   "started": "2026-12-10T10:01:50.066+00:00",
+   "tools": [
+    "check_edit",
+    "claim_files",
+    "claims_status",
+    "edit_file",
+    "read_file",
+    "record_test_run",
+    "release_claim",
+    "renew_claim"
+   ]
+  }
+ },
+ "effort": "low",
+ "model": "sonnet",
+ "named_test": "tests/test_export.py::test_export_csv_row_has_three_columns",
+ "protocol": "two sessions per condition started at the same moment; START BARRIER: the gateway accepts no edit until both sessions have read a file (identical in both conditions); same prompts, model, effort, budget and test command; guard-on additionally exposes check_edit, claim_files, release_claim, renew_claim, claims_status",
+ "recorded_at": "2026-12-10T10:02:08+00:00",
+ "system_prompt": "You are one of two engineers working at the same time on the same small Python repository (package `ledger`, tests in `tests/`). You can only use the provided tools: read_file, edit_file (it replaces a whole file; pass the token that read_file returned as base_token), record_test_run, and any coordination tools you are given. Do not edit anything under tests/. If tools for coordinating with the other engineer are available, use them before you edit. Be brief.",
+ "task_variant": "shared-file",
+ "tasks": {
+  "A": "Your session name is `agent-a`. Large amounts are hard to read in receipts. Change `ledger.money.fmt` so that amounts of 1,000.00 or more show thousands separators (for example 123450 cents becomes '1,234.50'). Keep every currently passing test passing. When you are done, run the tests with record_test_run and reply with one line saying what you changed.",
+  "B": "Your session name is `agent-b`. The CSV export prints totals as raw cents, which confuses spreadsheet users. Add a helper `fmt_plain(cents)` to `ledger/money.py` that returns the decimal amount with no thousands separators (for example 123450 cents becomes '1234.50'), and use it in `ledger/export.py` for the total column. Keep every currently passing test passing. When you are done, run the tests with record_test_run and reply with one line saying what you changed."
+ },
+ "tool": {
+  "name": "Claude Code",
+  "version": "2.1.332 (Claude Code)"
+ },
+ "uncommitted_changes_when_run": []
+}

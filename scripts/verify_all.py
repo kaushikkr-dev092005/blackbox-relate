@@ -43,6 +43,7 @@ def stages(py: str, cwd: Path, full: bool) -> None:
         run("evaluation 1, lost-change attribution (offline)", [py, "-m", "blackbox", "eval", "attribution", "--out", str(Path(tmp) / "attr")], cwd)
         run("evaluation 2, pre-edit coordination (smoke tier)", [py, "-m", "blackbox", "eval", "coordination", "--smoke", "--out", str(Path(tmp) / "coord")], cwd)
         run("evaluation 3, affected-test retrieval (smoke tier)", [py, "-m", "blackbox", "eval", "retrieval", "--smoke", "--out", str(Path(tmp) / "retr")], cwd)
+    run("real-agent milestone: store check and offline reconstruction of the recorded trials (no model, no key)", [py, "-m", "blackbox", "milestone", "all"], cwd)
     run("test suite", [py, "-m", "pytest", "-q"], cwd)
     if full:
         run("run the three-agent guard demo from scratch", [py, "-m", "blackbox", "demo"], cwd)

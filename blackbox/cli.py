@@ -334,6 +334,44 @@ def cmd_bundle(args) -> int:
     return 2
 
 
+def cmd_milestone(args) -> int:
+    """Offline reconstruction of the real-agent coordination milestone: no model, no key, no network."""
+    import subprocess
+    from blackbox import milestone
+
+    root = REPO_ROOT / "evals" / "milestone"
+    code = 0
+    summary: dict[str, dict] = {}
+    if args.action in ("check-store", "all"):
+        import tempfile
+        out_json = args.store_out or str(Path(tempfile.gettempdir()) / "bbx-store-check.json")      # the committed evidence/store-check.json is left alone
+        code |= subprocess.run([sys.executable, str(root / "check_store.py"), "--out", out_json], cwd=REPO_ROOT).returncode
+    if args.action in ("reconstruct", "all"):
+        bundles = [Path(b) for b in (args.bundles or [str(root / n) for n in ("trial", "trial-barrier", "trial-barrier-overlap", "trial-shared-file", "live-trial-ab99723")])]
+        for b in bundles:
+            if not (b / "results.json").exists():
+                print(f"{b}: no results.json (skipped)")
+                continue
+            try:
+                res = milestone.reconstruct(b)
+            except (ValueError, OSError) as exc:
+                print(f"error: {b}: {exc}", file=sys.stderr)
+                code |= 2
+                continue
+            recorded = json.loads((b / "results.json").read_text(encoding="utf-8"))
+            print(f"RECONSTRUCT {b.name}  candidate {recorded['candidate'][:12]}  ({recorded['tool']['name']} {recorded['tool']['version']}, model {recorded['model']}, barrier {recorded.get('barrier', False)})")
+            for name, r in res.items():
+                print(f"  {name:<10} named test {r['named_results']}  -> {r['named_outcome']}; landed tree: {r['landed_named']}; holds: {r['holds'] and r['holds']['count']}; matches the recorded result: {r['matches_recorded']}")
+                code |= 0 if r["matches_recorded"] else 1
+            summary[b.name] = {"recorded": recorded, "timeline": {n: r["timeline"] for n, r in res.items()}, "intent": {n: r["intent"] for n, r in res.items()}}
+        if summary:
+            table = milestone.render_summary(summary)
+            print(table)
+            if args.action == "all":
+                (root / "COMPARISON.md").write_text(table, encoding="utf-8", newline="\n")
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="blackbox", description="Blackbox.relate")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -418,6 +456,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("out", nargs="?", default=None, help="incident: output folder; verify: the bundle folder; report: the markdown file")
     p.add_argument("--github-summary", action="store_true", help="report: ALSO append to $GITHUB_STEP_SUMMARY (opt-in; does nothing outside GitHub Actions)")
     p.set_defaults(fn=cmd_bundle)
+
+    p = sub.add_parser("milestone", help="reconstruct the real-agent coordination milestone results offline: check-store, reconstruct, or all")
+    p.add_argument("action", choices=["check-store", "reconstruct", "all"])
+    p.add_argument("bundles", nargs="*", help="reconstruct: trial folders (default: evals/milestone/trial and trial-barrier)")
+    p.add_argument("--store-out", default=None)
+    p.set_defaults(fn=cmd_milestone)
 
     p = sub.add_parser("export", help="write a *.graph.json (the viewer's input) from a store")
     p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))

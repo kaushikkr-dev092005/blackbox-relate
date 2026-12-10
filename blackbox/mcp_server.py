@@ -27,8 +27,16 @@ INSTRUCTIONS = (
 )
 
 
-def build_mcp(gw: Gateway, host: str = "127.0.0.1", port: int = 8000) -> FastMCP:
+def build_mcp(gw: Gateway, host: str = "127.0.0.1", port: int = 8000, tools: set[str] | None = None) -> FastMCP:
+    """`tools` limits which gateway tools are exposed to the agent (default: all). An experiment uses it to give two conditions different tool sets."""
     mcp = FastMCP("blackbox-gateway", instructions=INSTRUCTIONS, host=host, port=port, log_level="WARNING")
+    if tools is not None:
+        register = mcp.tool
+
+        def only_listed(*a, **kw):
+            decorate = register(*a, **kw)
+            return lambda fn: decorate(fn) if fn.__name__ in tools else fn
+        mcp.tool = only_listed
 
     async def run(fn, *args, **kwargs) -> Any:
         try:
@@ -156,12 +164,12 @@ def free_port(host: str = "127.0.0.1") -> int:
 class GatewayServer:
     """Runs the HTTP gateway in a background thread (used by `demo`) or in the foreground (`serve`)."""
 
-    def __init__(self, gw: Gateway, host: str = "127.0.0.1", port: int = 0, token: str | None = None):
+    def __init__(self, gw: Gateway, host: str = "127.0.0.1", port: int = 0, token: str | None = None, tools: set[str] | None = None):
         self.gw = gw
         self.host = host
         self.port = port or free_port(host)
         self.token = token or secrets.token_urlsafe(24)
-        self.mcp = build_mcp(gw, host, self.port)
+        self.mcp = build_mcp(gw, host, self.port, tools)
         app = BearerAuth(self.mcp.streamable_http_app(), self.token)
         self._server = uvicorn.Server(uvicorn.Config(app, host=host, port=self.port, log_level="warning", loop="none",
                                                      lifespan="on"))
