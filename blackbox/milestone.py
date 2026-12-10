@@ -241,7 +241,7 @@ def guard_actions(decisions: list[dict]) -> list[dict]:
 def holds_cell(h: dict | None, acts: list[dict]) -> str:
     """Edit holds are testable (the held patch is preserved): needed / unnecessary. A claim held before any edit was proposed has no patch, so its necessity cannot be tested in that run."""
     claim_holds = [a for a in acts if a["action"] == "claim" and a["outcome"] == "held"]
-    edit_part = f"{h['needed']} / {h['unnecessary']}" if h else "0 / 0 (no edit was held)"
+    edit_part = f"{h['needed']} / {h['unnecessary']}" if h else "N/A (no edit was held)"
     return edit_part + (f"; {len(claim_holds)} claim held ({', '.join(a['session'].split(':')[-1] for a in claim_holds)}), no patch was proposed, so needed/unnecessary is untestable in this run" if claim_holds else "")
 
 

@@ -33,8 +33,8 @@ The standalone class is `blackbox.capture.CaptureWorkspace`.
   recomputed so the bundle stays self-consistent), bundles with a one-command reconstruction, bypass detection, and a comparison of what Git/JUnit alone can support.
 - **A labelled fixture:** `examples/capture/fixture-bundle` was produced by `examples/capture/make_fixture.py`: two scripted sessions with four coordination barriers on a tiny MIT
   project, no model. Its manifest says `kind: scripted-fixture`. It exercises every case (a lost update, a preserved change, a bypass, a missing base, a failed write).
-- **Real sessions now exist:** four trials, each with two real Claude Code sessions per condition, recorded through this gateway and sealed under `evals/milestone/` (protocol, commands and
-  verdicts in [MILESTONE.md](MILESTONE.md)). They are separate from the scripted fixture above, which stays labelled as a fixture. The attribution group "real captures" has 17 writes.
+- **Real sessions now exist:** five sealed bundles, each with two real Claude Code sessions per condition, recorded through this gateway and sealed under `evals/milestone/` (protocol, commands and
+  verdicts in [MILESTONE.md](MILESTONE.md)). They are separate from the scripted fixture above, which stays labelled as a fixture. The attribution group "real captures" has 21 writes.
 
 ## Recording a real pair of sessions (the owner's step)
 

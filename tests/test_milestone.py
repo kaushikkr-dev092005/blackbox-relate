@@ -179,7 +179,7 @@ def test_the_comparison_table_names_guard_action_landing_failing_test_and_unnece
                                                        "pre_existing_failures": [], "individual_failures": {"A": [], "B": []}, "conflicts": 0, "all_regressions": [], "sessions_that_changed_nothing": ["agent-b"],
                                                        "landed": {"result": "pass", "equals_hypothetical_A+B": True}}}}}
     text = milestone.render_comparison(results)
-    assert "agent-b check_edit: advise" in text and "yes: ledger/money.py" in text and "| no |" in text and "0 / 0 (no edit was held)" in text and "**no interaction (passes everywhere)**" in text
+    assert "agent-b check_edit: advise" in text and "yes: ledger/money.py" in text and "| no |" in text and "N/A (no edit was held)" in text and "**no interaction (passes everywhere)**" in text
 
 
 def test_the_start_barrier_holds_every_edit_until_both_sessions_have_read(gw, tmp_path):

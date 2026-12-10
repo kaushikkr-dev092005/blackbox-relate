@@ -76,19 +76,5 @@ def test_live_url_and_license_are_present():
     assert (REPO / "LICENSE").read_text(encoding="utf-8").startswith("MIT License")
 
 
-def test_demo_script_numbers_are_the_numbers_the_store_and_viewers_produce():
-    """docs/DEMO_SCRIPT.md quotes figures on screen; they must still be true of the committed store."""
-    from blackbox.store import open_store
-    from blackbox.trace import questions
-    script = (REPO / "docs" / "DEMO_SCRIPT.md").read_text(encoding="utf-8")
-    conn = open_store(REPO / "stores" / "trace.rl", read_only=True)
-    try:
-        top = [r.data() for r in conn.execute(questions.WHO_BROKE_THE_BUILD, {"run": "planted"}).fetchall()][0]
-        anc = len(conn.execute(questions.CONES["ancestors"], {"run": "planted", "seq": 138}).fetchall())
-        desc = len(conn.execute(questions.CONES["descendants"], {"run": "planted", "seq": 138}).fetchall())
-        run = conn.execute("MATCH (r:Run {id: 'fix-race-replay'}) RETURN r.reexecuted AS re, r.reused AS reused, r.reexecuted_pct AS pct").single().data()
-    finally:
-        conn.close()
-    assert f"`{top['seq']} {top['agent']} {top['file']}`" in script
-    assert f"{anc} events it depended on and {desc} it influenced" in script
-    assert f"{run['re']} of 150 ({run['pct']:.1f}%), reused {run['reused']}" in script
+# The numbers quoted in docs/DEMO_SCRIPT.md are checked against the store by tests/test_release_claims.py.
+

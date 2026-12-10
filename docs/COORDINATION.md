@@ -41,5 +41,5 @@ not breakage; breakage was not measured.
 
 ## Not done
 
-The matched real-agent trials that were run (four, two real Claude Code sessions per condition) are in [MILESTONE.md](MILESTONE.md). They are small: they show what the guard did in those trials and are not a rate of interventions, false alarms or missed collisions. In none of them did the guard hold an edit, so "unnecessary holds" is 0 of 0 edit holds; one claim was held (trial-shared-file) before any patch was proposed, which leaves its necessity untestable in that run.
+The matched real-agent trials that were run (five bundles, two real Claude Code sessions per condition) are in [MILESTONE.md](MILESTONE.md). They are small: they show what the guard did in those trials and are not a rate of interventions, false alarms or missed collisions. In none of them did the guard hold an edit, so unnecessary edit holds are **N/A** (zero eligible edit holds). In the two shared-file trials one claim was held before any patch was proposed, which leaves its necessity untestable; regression prevention is unproven.
 The missed and weakly supported cases are covered by tests: a co-change pair with support 1 is `allow` (a miss by design), and a path outside the index is `insufficient`, never `allow`.

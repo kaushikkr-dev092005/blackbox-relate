@@ -139,7 +139,7 @@ def test_a_modified_bundle_does_not_reconstruct(tmp_path):
 def test_the_comparison_table_is_what_the_recorded_data_renders_to():
     summary = {t: {"recorded": results(t), "timeline": {}} for t in SEPARATE}
     text = milestone.render_summary(summary)
-    assert text.count("**no interaction (passes everywhere)**") == 6 and "no interaction (passes everywhere)" in text and "0 / 0 (no edit was held)" in text
+    assert text.count("**no interaction (passes everywhere)**") == 6 and "no interaction (passes everywhere)" in text and "N/A (no edit was held)" in text
     on = (M / "COMPARISON.md").read_text(encoding="utf-8")
     assert "trial-barrier-overlap | guard-off" in on and "after edit #14 by agent-b (ledger/export.py): fail (of 3 landed states)" in on
 
