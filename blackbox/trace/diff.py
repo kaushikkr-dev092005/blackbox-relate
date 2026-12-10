@@ -45,7 +45,25 @@ RETURN xa.nodeid AS test, ta.result AS before, tb.result AS after ORDER BY test"
 def run_stats(conn, run: str) -> dict:
     return conn.execute("MATCH (e:Event {run: $r}) WITH count(e) AS n MATCH (r:Run {id: $r}) "
                         "RETURN n AS events, r.kind AS kind, r.reexecuted AS reexecuted, r.reused AS reused, r.inserted AS inserted, "
-                        "r.reexecuted_pct AS pct", {"r": run}).single().data()
+                        "r.reexecuted_pct AS pct, r.root AS root", {"r": run}).single().data()
+
+
+def accounting(a_stats: dict, b_stats: dict) -> dict | None:
+    """How an incremental replay spent the ORIGINAL run's events. None unless B is a replay derived from A.
+
+    original = rerun + reused + removed        (every recorded event was re-executed, reused, or no longer occurs)
+    replay   = rerun + reused + inserted       (every replayed event was re-executed, reused, or is new)
+    Both identities are enforced; the percentage is rerun over the ORIGINAL count, never over rerun + reused."""
+    if b_stats.get("pct") is None or b_stats.get("root") is None:
+        return None
+    original, replay = a_stats["events"], b_stats["events"]
+    rerun, reused, inserted = b_stats["reexecuted"], b_stats["reused"], b_stats["inserted"]
+    removed = original - rerun - reused
+    if removed < 0 or rerun + reused + inserted != replay:
+        raise ValueError(f"replay accounting does not add up: original {original}, rerun {rerun}, reused {reused}, removed {removed}, "
+                         f"inserted {inserted}, replay {replay}")
+    return {"original": original, "rerun": rerun, "reused": reused, "removed": removed, "inserted": inserted, "replay": replay,
+            "rerun_pct": round(100.0 * rerun / original, 1)}
 
 
 def diff(conn, a: str, b: str) -> dict:
@@ -53,8 +71,9 @@ def diff(conn, a: str, b: str) -> dict:
     changed = rows(ALIGN)
     added = rows(ADDED)
     same = conn.execute(SAME_COUNT, {"a": a, "b": b}).single()["n"]
+    a_stats, b_stats = run_stats(conn, a), run_stats(conn, b)
     return {
-        "a": a, "b": b, "a_stats": run_stats(conn, a), "b_stats": run_stats(conn, b),
+        "a": a, "b": b, "a_stats": a_stats, "b_stats": b_stats, "accounting": accounting(a_stats, b_stats),
         "unchanged_events": same,
         "changed_events": [e for e in changed if e["change"] == "changed"],
         "removed_events": [e for e in changed if e["change"] == "removed"],
@@ -73,14 +92,14 @@ def _final_versions_differ(conn, a: str, b: str) -> list[dict]:
 
 def render(d: dict) -> str:
     lines = [f"DIFF  {d['a']}  ->  {d['b']}", ""]
-    b = d["b_stats"]
-    total_b = b["events"]
-    lines.append(f"Events: {d['unchanged_events']} unchanged, {len(d['changed_events'])} changed, {len(d['removed_events'])} removed, "
-                 f"{len(d['added_events'])} added  (A has {d['a_stats']['events']}, B has {total_b})")
-    if b.get("pct") is not None:
-        lines.append(f"Replay cost: {b['reexecuted']} of the {b['reexecuted'] + b['reused']} recorded events re-executed ({b['pct']}%), "
-                     f"{b['reused']} reused from the recording; plus {b['inserted']} new events the intervention added "
-                     f"(so the replay has {b['events']})")
+    acc = d["accounting"]
+    if acc:
+        lines.append(f"Replay cost (events of the original run, {acc['original']}): {acc['rerun']} re-executed ({acc['rerun_pct']}%), "
+                     f"{acc['reused']} reused, {acc['removed']} no longer occur; plus {acc['inserted']} inserted. "
+                     f"The replay has {acc['replay']} events ({acc['rerun']} + {acc['reused']} + {acc['inserted']}).")
+    lines.append(f"Recorded outputs (a different question from cost: did an event's output change?): {d['unchanged_events']} identical, "
+                 f"{len(d['changed_events'])} changed, {len(d['removed_events'])} removed, {len(d['added_events'])} added  "
+                 f"(A has {d['a_stats']['events']} events, B has {d['b_stats']['events']})")
     lines += ["", "Test outcome flips (final test run):"]
     lines += [f"  {f['test']}: {f['before']} -> {f['after']}" for f in d["test_flips"]] or ["  none"]
     lines += ["", "Final file versions that differ:"]

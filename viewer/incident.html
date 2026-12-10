@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackbox.relate — Which Agent Erased the Fix?</title>
+<meta name="description" content="Two agents broke five tests. Pick one recorded decision, change it, and see which tests recover. Every number is a Cypher result from the recording.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./incident.css">
+</head>
+<body>
+<a class="skip" href="#choices">Skip to the four choices</a>
+<main id="app" class="wrap" hidden>
+  <header class="top">
+    <p class="eyebrow">Blackbox.relate — Which Agent Erased the Fix?</p>
+    <h1 id="question">&hellip;</h1>
+    <p class="lede">Three agents fixed one invoicing library. The recording is a causal graph in the Relate database. Change one recorded decision and read what the graph says would have happened.</p>
+  </header>
+
+  <section id="evidence" aria-labelledby="evidence-h" class="card">
+    <h2 id="evidence-h">The failing test, and the edit that erased the fix</h2>
+    <div id="evidenceBody"></div>
+  </section>
+
+  <section aria-labelledby="choices-h" class="card">
+    <h2 id="choices-h">Which decision would you change?</h2>
+    <p class="dim small">Arrow keys move between the choices. Each shows the final test run of that timeline.</p>
+    <div id="choices" role="radiogroup" aria-labelledby="choices-h" class="choices"></div>
+  </section>
+
+  <section id="result" aria-live="polite" aria-labelledby="result-h" class="card">
+    <h2 id="result-h">What the replay says</h2>
+    <div id="resultBody"></div>
+  </section>
+
+  <section aria-labelledby="controls-h" class="card">
+    <h2 id="controls-h">Controls: is the verdict itself trustworthy?</h2>
+    <p class="dim small">The same rule, applied to three tiny edit logs. A stale read is a fact about order. A loss is a fact about the bytes written. Withhold the evidence and the answer becomes unknown, not clean.</p>
+    <div id="controlsBody"></div>
+  </section>
+
+  <footer class="card links">
+    <h2 class="sr">More evidence</h2>
+    <nav aria-label="more evidence">
+      <a id="linkGraph" href="./trace.html">Full causal graph</a>
+      <a id="linkHazards" href="./trace.html#mode=hazards">Hazard overlay</a>
+      <a href="./index.html">Guard demo (prevent the edit)</a>
+      <a href="./trace.html#mode=ask">Ask the graph (the exact Cypher)</a>
+    </nav>
+    <p id="badge" class="dim small mono"></p>
+  </footer>
+</main>
+<div id="boot" class="boot"><b>Loading the recording&hellip;</b>
+  <p>If this does not go away, the page was probably opened as a file. Serve the folder over HTTP:
+  <code>python -m http.server 8000</code> in the repository root, then open <code>http://localhost:8000/viewer/incident.html</code>.</p></div>
+<div id="error" class="error" hidden></div>
+<script type="module" src="./incident.js"></script>
+</body>
+</html>

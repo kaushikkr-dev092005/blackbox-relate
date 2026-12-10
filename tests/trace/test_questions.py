@@ -56,7 +56,15 @@ def test_stale_reads_finds_exactly_the_planted_race_and_none_in_control(conn):
     assert len(rows) == 1
     r = rows[0]
     assert (r["read_seq"], r["reader"], r["overwritten_at"], r["other_agent"], r["write_seq"]) == (39, "ada", 57, "ben", 138)
+    assert (r["effect"], r["end_state"], r["severity"]) == ("removed", "still missing", "high")
     assert ask(conn, "stale-reads", "control") == []
+
+
+def test_clobbers_are_supported_losses_only(conn):
+    rows = ask(conn, "clobbers", "planted")
+    assert [(r["write_seq"], r["lost_event"], r["effect"]) for r in rows] == [(138, 57, "removed")]
+    assert ask(conn, "clobbers", "control") == []
+    assert ask(conn, "assessments", "control") and all(r["verdict"] == "clean" for r in ask(conn, "assessments", "control"))
 
 
 def test_loop_and_invented_api_are_found_in_planted_only(conn):
@@ -70,7 +78,7 @@ def test_loop_and_invented_api_are_found_in_planted_only(conn):
 
 def test_waste_question_agrees_with_the_waste_command_for_every_run(conn):
     runs = [r["id"] for r in (x.data() for x in conn.execute("MATCH (r:Run) RETURN r.id AS id").fetchall())]
-    assert len(runs) == 8
+    assert len(runs) == 11
     for run in runs:
         rows = ask(conn, "waste", run)
         by_class = {}

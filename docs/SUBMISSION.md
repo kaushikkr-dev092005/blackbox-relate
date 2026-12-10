@@ -13,7 +13,7 @@ A flight recorder and causal time machine for multi-agent coding runs: a graph-b
 - Live guard demo (Relate WASM in the browser, no install): https://kaushikkr-dev092005.github.io/blackbox-relate/
 - Live causal event graph (opens the committed Relate store itself): https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html
 - Demo video: TODO: upload the captioned walkthrough separately and attach its public link to Devpost.
-- Committed Relate stores: `stores/trace.rl` (act 2, 8 runs) and `stores/demo-flight.rl` (act 1), single-file stores.
+- Committed Relate stores: `stores/trace.rl` (act 2, 11 runs) and `stores/demo-flight.rl` (act 1), single-file stores.
 
 ## Inspiration / the problem
 People who run several coding agents in parallel get flat logs and silent overwrites. Two questions have no good answer: *"will this edit break something far away?"* before it lands, and *"who broke the build, what depended on it, what was wasted, and what if the agent had not made that mistake?"* afterwards.

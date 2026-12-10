@@ -33,13 +33,33 @@
   },
   {
    "id": "stale-reads",
-   "title": "Which reads were stale?",
-   "about": "An agent read a file version, another agent then replaced it, and the first agent later wrote the file from that old read.",
-   "cypher": "MATCH (r:Event {run: $run, kind: 'file_read'})-[:READ]->(old:FileVersion)<-[:SUPERSEDES]-(lost:FileVersion)<-[:WROTE]-(w:Event)\nMATCH (ed:Event {run: $run, kind: 'file_write'})-[:WROTE]->(out:FileVersion)\nWHERE ed.agent = r.agent AND w.agent <> r.agent AND old.path = out.path\n  AND r.seq < w.seq AND w.seq < ed.seq\n  AND EXISTS { (ed)-[:DERIVED_FROM*1..8]->(r) }\n  AND (NOT EXISTS { (:Run {id: $run, scenario: 'blackbox-edits/1'}) } OR\n       (EXISTS { (ed)-[:READ]->(old) } AND EXISTS { (ed)-[:DERIVED_FROM {rule: 'dataflow'}]->(r) }))\nOPTIONAL MATCH (out)-[:SUPERSEDES]->(replaced:FileVersion)\nWITH r, old, lost, w, ed, out, replaced, (ed.seq - w.seq) AS lag\nRETURN DISTINCT r.seq AS read_seq, r.agent AS reader, r.step AS read_step, old.id AS stale_version,\n       w.seq AS overwritten_at, w.agent AS other_agent, lost.id AS lost_version,\n       ed.seq AS write_seq, out.id AS clobbering_version, (replaced.id = lost.id) AS overwrote_it, lag\nORDER BY read_seq",
+   "title": "Which reads were stale, and was anything lost?",
+   "about": "An agent read a file version, another agent then replaced it, and the first agent later wrote the file from that old read. That is a fact about order. `effect` is the content check: `removed` or `partial` means the change did not survive in the bytes written; `preserved` means the write kept it. `end_state` says whether it is back at the end.",
+   "cypher": "MATCH (r:Event {run: $run, kind: 'file_read'})-[s:STALE_READ]->(w:Event {run: $run})\nMATCH (ed:Event {run: $run, kind: 'file_write', agent: r.agent})-[:ASSESSED]->(a:Assessment {freshness: 'outdated', read_seq: r.seq})\nWHERE a.write_seq = ed.seq AND s.write_seq = ed.seq\nRETURN r.seq AS read_seq, r.agent AS reader, s.stale_version AS stale_version, w.seq AS overwritten_at, w.agent AS other_agent,\n       s.lost_version AS lost_version, ed.seq AS write_seq, s.effect AS effect, s.end_state AS end_state, s.severity AS severity\nORDER BY read_seq, overwritten_at",
    "params": {
     "run": "$run"
    },
    "highlight": "read_seq,overwritten_at,write_seq"
+  },
+  {
+   "id": "clobbers",
+   "title": "Which edit erased a colleague's change?",
+   "about": "Supported losses only: an outdated read whose write removed (or partly removed) another agent's change. A stale read whose write kept the change is not listed. `affected` holds the lines concerned.",
+   "cypher": "MATCH (ed:Event {run: $run})-[c:CLOBBERED]->(w:Event {run: $run})\nRETURN ed.seq AS write_seq, ed.agent AS writer, w.seq AS lost_event, w.agent AS other_agent, c.effect AS effect, c.end_state AS end_state,\n       c.severity AS severity, c.lost_version AS lost_version, c.clobbering_version AS clobbering_version, c.affected AS affected\nORDER BY write_seq, lost_event",
+   "params": {
+    "run": "$run"
+   },
+   "highlight": "write_seq,lost_event"
+  },
+  {
+   "id": "assessments",
+   "title": "Which edits could be assessed?",
+   "about": "Every file write that replaced an earlier version, with its read freshness, effect and end state. `unassessable` means the evidence (the read, the declared base, or a snapshot) was missing or the text was ambiguous; it is not the same as clean.",
+   "cypher": "MATCH (ed:Event {run: $run})-[:ASSESSED]->(a:Assessment)\nRETURN ed.seq AS write_seq, ed.agent AS writer, a.path AS path, a.freshness AS freshness, a.effect AS effect, a.end_state AS end_state,\n       a.verdict AS verdict, a.reasons AS reasons\nORDER BY write_seq",
+   "params": {
+    "run": "$run"
+   },
+   "highlight": "write_seq"
   },
   {
    "id": "waste",

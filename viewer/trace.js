@@ -43,6 +43,7 @@ class TraceGraph {
       { selector: "edge.off", style: { display: "none" } },
       { selector: "edge.future", style: { display: "none" } },
       { selector: "edge.hl", style: { width: 2.2, opacity: 0.95, "line-color": "#14161D", "target-arrow-color": "#14161D", "z-index": 20 } },
+      { selector: "edge.hazard.kept", style: { width: 1.6, "line-color": "#B7791F", "target-arrow-color": "#B7791F", color: "#B7791F" } },
       { selector: "edge.hazard", style: { width: 3, opacity: 1, "line-color": "#D92D3A", "target-arrow-color": "#D92D3A", "line-style": "solid", label: "data(label)", "font-size": 10, "font-family": "JetBrains Mono, monospace", color: "#D92D3A", "text-background-color": "#fff", "text-background-opacity": 1, "text-background-padding": 2, "curve-style": "unbundled-bezier", "control-point-distances": [-60], "control-point-weights": [0.5], "z-index": 25 } },
     ] });
     this.onTap = () => {};
@@ -57,7 +58,7 @@ class TraceGraph {
         position: { x: e.seq * DX, y: lane * LANE + (ROWS[e.kind] ?? 0) * ROW }, classes: e.status === "error" || e.kind === "error" ? "err" : "" });
     }
     for (const d of edges) els.push({ group: "edges", data: { id: `d${d.src}_${d.dst}`, source: "e" + d.src, target: "e" + d.dst, rule: d.rule, seq: Math.max(d.src, d.dst) } });
-    for (const h of hazEdges) els.push({ group: "edges", classes: "hazard off", data: { id: `h${h.type}${h.src}_${h.dst}`, source: "e" + h.src, target: "e" + h.dst, label: h.type === "STALE_READ" ? "stale read" : "clobbered", seq: Math.max(h.src, h.dst) } });
+    for (const h of hazEdges) els.push({ group: "edges", classes: keptChange(h) ? "hazard kept off" : "hazard off", data: { id: `h${h.type}${h.src}_${h.dst}`, source: "e" + h.src, target: "e" + h.dst, label: h.type === "CLOBBERED" ? (h.effect === "partial" ? "clobbered (partly)" : "clobbered") : keptChange(h) ? "stale read, change kept" : "stale read", seq: Math.max(h.src, h.dst) } });
     this.cy.elements().remove();
     this.cy.add(els);
   }
@@ -158,7 +159,7 @@ async function loadStore() {
 
 async function loadRuns() {
   S.runs = await S.db.rows("MATCH (r:Run) OPTIONAL MATCH (r)-[f:FORKED_FROM]->(p:Run) " +
-    "RETURN r.id AS id, r.kind AS kind, r.head_hash AS head, r.events AS events, r.reexecuted_pct AS pct, r.reexecuted AS reexecuted, r.reused AS reused, r.inserted AS inserted, " +
+    "RETURN r.id AS id, r.kind AS kind, r.head_hash AS head, r.events AS events, r.reexecuted_pct AS pct, r.reexecuted AS reexecuted, r.reused AS reused, r.inserted AS inserted, r.assessment_algo AS algo, r.assessment_coverage AS coverage, r.root AS root, " +
     "p.id AS parent, f.at_seq AS at ORDER BY CASE r.kind WHEN 'recorded' THEN 0 WHEN 'control' THEN 1 WHEN 'fork' THEN 2 ELSE 3 END, r.id");
   $("#runSel").innerHTML = S.runs.map((r) => `<option value="${esc(r.id)}">${esc(r.id)} (${esc(r.kind)})</option>`).join("");
 }
@@ -171,7 +172,7 @@ async function loadRun(run) {
     S.db.rows("MATCH (e:Event {run: $run}) RETURN e.seq AS seq, e.id AS id, e.kind AS kind, e.agent AS agent, e.name AS name, e.status AS status, e.step AS step, " +
       "e.waste AS waste, e.duration_ms AS duration_ms, e.ekey AS ekey, e.ts AS ts, e.payload_hash AS payload_hash, e.hash AS hash, e.payload_bytes AS bytes ORDER BY seq", p),
     S.db.rows("MATCH (a:Event {run: $run})-[d:DERIVED_FROM]->(b:Event) RETURN a.seq AS src, b.seq AS dst, d.rule AS rule", p),
-    S.db.rows("MATCH (a:Event {run: $run})-[h:STALE_READ|CLOBBERED]->(b:Event) RETURN type(h) AS type, a.seq AS src, b.seq AS dst", p),
+    S.db.rows("MATCH (a:Event {run: $run})-[h:STALE_READ|CLOBBERED]->(b:Event) RETURN type(h) AS type, a.seq AS src, b.seq AS dst, h.effect AS effect, h.end_state AS end_state, h.severity AS severity, h.affected AS affected", p),
     S.db.rows("MATCH (l:Loop {run: $run})-[:REPEATS]->(e:Event) RETURN e.seq AS seq, l.agent AS agent", p),
     S.db.rows("MATCH (err:Event {run: $run, kind: 'error'}) WHERE err.payload CONTAINS 'has no attribute' " +
       "WITH split(split(err.payload, 'has no attribute \\'')[1], '\\'')[0] AS missing " +
@@ -183,7 +184,7 @@ async function loadRun(run) {
   S.head = Math.max(0, ...events.map((e) => e.seq));
   S.haz = { stale: hz.filter((h) => h.type === "STALE_READ"), clobbered: hz.filter((h) => h.type === "CLOBBERED"), loops: new Set(loops.map((l) => l.seq)),
     hallu: new Set(hallu.map((h) => h.seq)), missing: hallu.map((h) => h.missing), seqs: new Set() };
-  for (const h of hz) { S.haz.seqs.add(h.src); S.haz.seqs.add(h.dst); }
+  for (const h of hz) if (!keptChange(h)) { S.haz.seqs.add(h.src); S.haz.seqs.add(h.dst); }
   for (const s of S.haz.loops) S.haz.seqs.add(s);
   for (const s of S.haz.hallu) S.haz.seqs.add(s);
   A.build(events, edges, S.agents, hz);
@@ -195,13 +196,28 @@ async function loadRun(run) {
   await applyLayers();
 }
 
+// A stale read is a fact about order. It is a loss only when the content check says the change was removed.
+const keptChange = (h) => h.type === "STALE_READ" && (h.effect === "preserved" || h.effect === "absent_at_head");
+function assessedText(r) {
+  if (r.algo !== "assess/2") return "NOT assessed: this store holds hazard edges from an older rule or none; rebuild with scripts/migrate_derived.py";
+  const c = JSON.parse(r.coverage || "{}");
+  return `${c.assessed} of ${c.writes} file writes` + (c.unassessable ? `; ${c.unassessable} could not be assessed (not the same as clean)` : "");
+}
+
 // ------------------------------------------------------------------------------------------------ rendering
 function renderRunInfo() {
   const r = S.runs.find((x) => x.id === S.run) || {};
   const rows = [["kind", r.kind], ["events", S.events.length], ["agents", S.agents.join(", ")], ["chain head", String(r.head || "").slice(0, 16) + "..."]];
   if (r.parent) rows.push(["forked from", `${r.parent} at #${r.at}`]);
-  if (r.kind === "replay") rows.push(["re-executed", `${r.reexecuted} of ${S.events.length - (r.inserted || 0)} (${Number(r.pct).toFixed(1)}%), reused ${r.reused}, inserted ${r.inserted}`]);
-  rows.push(["hazards", `${S.haz.stale.length} stale read, ${S.haz.clobbered.length} clobber, ${S.haz.loops.size ? "loop of " + S.haz.loops.size : "no loop"}, ${S.haz.hallu.size ? "invented API" : "no invented API"}`]);
+  if (r.kind === "replay") {
+    // The denominator is the ORIGINAL run's event count; rerun + reused + removed = original, rerun + reused + inserted = this replay.
+    const orig = (S.runs.find((x) => x.id === r.root) || {}).events;
+    const removed = orig - r.reexecuted - r.reused;
+    rows.push(["re-executed", `${r.reexecuted} of ${orig} (${Number(r.pct).toFixed(1)}%), reused ${r.reused}, removed ${removed}, inserted ${r.inserted}`]);
+  }
+  const kept = S.haz.stale.filter(keptChange).length;
+  rows.push(["hazards", `${S.haz.stale.length} stale read${kept ? ` (${kept} kept the change)` : ""}, ${S.haz.clobbered.length} clobber, ${S.haz.loops.size ? "loop of " + S.haz.loops.size : "no loop"}, ${S.haz.hallu.size ? "invented API" : "no invented API"}`]);
+  rows.push(["assessed", assessedText(r)]);
   $("#runInfo").innerHTML = rows.map(([k, v]) => `<div><b>${esc(k)}</b> ${esc(v)}</div>`).join("");
   $("#runName").textContent = S.run;
 }
@@ -373,8 +389,9 @@ async function selectEvent(seq, run = null) {
   S.sel = seq;
   A.cy.nodes().unselect(); A.cy.$(`#e${seq}`).select();
   const hazards = [];
-  for (const h of S.haz.stale) if (h.src === seq || h.dst === seq) hazards.push(`stale read: ${h.src === seq ? "this read" : "its target"} (#${h.src} read a version replaced at #${h.dst})`);
-  for (const h of S.haz.clobbered) if (h.src === seq) hazards.push(`clobbered: this write discarded #${h.dst}`); else if (h.dst === seq) hazards.push(`clobbered: discarded by the write at #${h.src}`);
+  for (const h of S.haz.stale) if (h.src === seq || h.dst === seq) hazards.push(`stale read: ${h.src === seq ? "this read" : "its target"} (#${h.src} read a version replaced at #${h.dst}); ${keptChange(h) ? "the later write kept that change" : h.effect === "indeterminate" ? "whether the change survived could not be established" : "the change was removed"}`);
+  for (const h of S.haz.clobbered) { const lines = (() => { try { return JSON.parse(h.affected || "[]"); } catch { return []; } })().slice(0, 3).map(([k, x]) => (k === "added" ? "lost " : "re-added ") + JSON.stringify(x.trim())).join("; ");
+    if (h.src === seq) hazards.push(`clobbered: this write ${h.effect === "partial" ? "partly removed" : "removed"} the change at #${h.dst}${lines ? " (" + lines + ")" : ""}; end state: ${h.end_state}`); else if (h.dst === seq) hazards.push(`clobbered: ${h.effect === "partial" ? "partly removed" : "removed"} by the write at #${h.src}; end state: ${h.end_state}`); }
   if (S.haz.loops.has(seq)) hazards.push("part of a doom loop: the same failing call, the same failing result");
   if (S.haz.hallu.has(seq)) hazards.push(`introduced a call to an API that does not exist (${S.haz.missing.join(", ")})`);
   const bad = e.status === "error" || e.waste === "no_op" || e.waste === "reverted" || hazards.length;
@@ -510,7 +527,7 @@ function initTips() {
 
 function wire() {
   const set = (sel, name, size = 20) => { const el = $(sel); if (el) el.innerHTML = iconSvg(name, size); };
-  set("#navGuard", "shield", 22); set('[data-mode="graph"]', "graph", 22); set('[data-mode="hazards"]', "alert", 22); set('[data-mode="waste"]', "layers", 22);
+  set("#navGuard", "shield", 22); set("#navIncident", "alert", 22); set('[data-mode="graph"]', "graph", 22); set('[data-mode="hazards"]', "alert", 22); set('[data-mode="waste"]', "layers", 22);
   set('[data-mode="compare"]', "diff", 22); set('[data-mode="ask"]', "console", 22); set("#explToggle", "chevrons", 20); set("#cypherBtn", "console", 15);
   set("#toolSelect", "cursor", 17); set("#zoomIn", "zoomIn", 17); set("#zoomOut", "zoomOut", 17); set("#fitBtn", "fit", 17); set("#prev", "prev", 17); set("#next", "next", 17);
   setPlayLabel();

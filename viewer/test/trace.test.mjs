@@ -2,7 +2,7 @@
 // Every number below is also asserted by tests/trace/test_questions.py against the Python driver: the browser must agree.
 // Usage: node viewer/test/trace.test.mjs [rootDir]       Exit codes: 0 pass, 1 failure, 77 skipped (no browser / playwright-core).
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:net";
 import assert from "node:assert/strict";
@@ -23,6 +23,8 @@ await new Promise((r) => setTimeout(r, 1500));
 const base = `http://127.0.0.1:${port}`;
 const SITE = process.env.SITE === "1";
 const V = SITE ? "" : "/viewer";
+const manifest = JSON.parse(readFileSync(`${root}${SITE ? "" : "/viewer"}/data/MANIFEST.json`, "utf8"));   // the node and relationship counts of the committed store
+const COUNTS = new RegExp(`${manifest.plain.counts} nodes, ${manifest.plain.relationships} rels`);
 
 const results = [];
 async function test(name, fn) {
@@ -68,14 +70,14 @@ try {
     await open(page);
     const badge = await text(page, "#modeBadge");
     assert.match(badge, /native store opened in Relate WASM/);
-    assert.match(badge, /1793 nodes, 9227 rels/);
+    assert.match(badge, COUNTS);
     assert.deepEqual(external, []);
     assert.deepEqual(badResponses, []);
     assert.equal(await page.evaluate(() => typeof window.RelateDb), "undefined", "Relate must live in the worker, not the page");
   });
 
-  await test("the run list has the 8 recorded and derived runs; the recording has 150 events and its pinned chain head", async () => {
-    assert.equal(await page.locator("#runSel option").count(), 8);
+  await test("the run list has the 11 runs (recorded, control, forks, replays, three edit-log controls); the recording has 150 events and its pinned chain head", async () => {
+    assert.equal(await page.locator("#runSel option").count(), 11);
     const info = await text(page, "#runInfo");
     assert.match(info, /events 150/); assert.match(info, /83a4402d5454b06f/);
     assert.match(info, /1 stale read, 1 clobber, loop of 6, invented API/);
@@ -126,7 +128,7 @@ try {
     await open(p2, "mode=hazards&sel=57");
     const s = await p2.evaluate(() => { const { A } = window.__trace.graphs(); return { hazEdges: A.cy.edges(".hazard").filter((e) => !e.hasClass("off")).length, loop: A.cy.nodes(".loop").length, hl: A.cy.nodes(".haz").length }; });
     assert.equal(s.hazEdges, 2); assert.equal(s.loop, 6); assert.ok(s.hl >= 9, "hazard nodes: " + s.hl);
-    await p2.waitForFunction(() => document.getElementById("pane-inspect").innerText.includes("discarded by the write at #138"));
+    await p2.waitForFunction(() => document.getElementById("pane-inspect").innerText.includes("removed by the write at #138"));
     assert.match(await text(p2, "#pane-inspect"), /stale read/);
     await p2.close();
   });
@@ -169,7 +171,7 @@ try {
       return { a: A.cy.nodes().length, b: B.cy.nodes().length, ra: r(A), rb: r(B), added: B.cy.nodes().filter((n) => n.data("fill") === "#93D897").length }; });
     assert.equal(g.a, 150); assert.equal(g.b, 153); assert.equal(g.added, 3);
     assert.ok(g.ra.height > 150 && g.rb.height > 150 && g.rb.top >= g.ra.bottom - 2, "two stacked graphs: " + JSON.stringify(g));
-    assert.match(await text(p2, "#runInfo"), /re-executed 18 of 150 \(12\.0%\), reused 132, inserted 3/);
+    assert.match(await text(p2, "#runInfo"), /re-executed 18 of 150 \(12\.0%\), reused 132, removed 0, inserted 3/);
     await p2.close();
   });
 
@@ -193,7 +195,7 @@ try {
     await open(p2, "", "?native=0");
     const badge = await text(p2, "#modeBadge");
     assert.match(badge, /JSON projection replayed \(fallback, not the native store\)/);
-    assert.match(badge, /1793 nodes, 9227 rels/);
+    assert.match(badge, COUNTS);
     await p2.locator("#cypherBtn").click();
     assert.equal(await askRows(p2, "who-broke-build"), 11);
     await p2.close();

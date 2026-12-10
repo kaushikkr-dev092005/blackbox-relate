@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT))
 from blackbox import relatecli  # noqa: E402
 from blackbox.export import FORMAT, checksum, counts, read_graph  # noqa: E402
 from blackbox.store import open_store  # noqa: E402
-from blackbox.trace import questions  # noqa: E402
+from blackbox.trace import fullrerun, incident, questions  # noqa: E402
 
 STORE = ROOT / "stores" / "trace.rl"
 OUT = ROOT / "viewer" / "data"
@@ -73,13 +73,31 @@ def ask(out: Path) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def incident_data(out: Path) -> str:
+    """The incident view's definitions and queries (one source: blackbox/trace/incident.py) and the PRECOMPUTED full-rerun comparison.
+
+    The comparison re-executes every decision from scratch next to its incremental replay, so it needs the real scenario and `pytest`.
+    The page labels it precomputed and shows the command that recomputes it."""
+    conn = open_store(STORE, read_only=True)
+    try:
+        full = [fullrerun.compare(conn, c) for c in incident.CHOICES if c["replay"]]
+    finally:
+        conn.close()
+    doc = {"run": incident.RUN, "choices": incident.CHOICES, "controls": incident.CONTROLS, "queries": incident.QUERIES,
+           "reproduce": "python -m blackbox reproduce {id}", "full_rerun": full}
+    text = json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
+    (out / "incident.json").write_text(text, encoding="utf-8", newline="\n")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     hashes = native(OUT)
     info = plain(OUT)
     qhash = ask(OUT)
+    ihash = incident_data(OUT)
     manifest = {"source": "stores/trace.rl", "source_sha256": hashlib.sha256(STORE.read_bytes()).hexdigest(), "native_sha256": hashes,
-                "plain": info, "questions_sha256": qhash, "relate_wasm": "1.5.0"}
+                "plain": info, "questions_sha256": qhash, "incident_sha256": ihash, "relate_wasm": "1.5.0"}
     (OUT / "MANIFEST.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {OUT.relative_to(ROOT)}: native store ({sum((OUT / 'native' / n).stat().st_size for n in hashes) // 1024} KB), "
           f"trace.graph.json, questions.json, MANIFEST.json")

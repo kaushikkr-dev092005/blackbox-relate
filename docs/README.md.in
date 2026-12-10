@@ -4,6 +4,26 @@
 
 [![CI](https://github.com/kaushikkr-dev092005/blackbox-relate/actions/workflows/ci.yml/badge.svg)](https://github.com/kaushikkr-dev092005/blackbox-relate/actions/workflows/ci.yml) MIT licence · Relate pinned at 1.5.0 · Python 3.11+ · no LLM, no API key, works offline
 
+## Which Agent Erased the Fix?
+
+**[Open the incident view](https://kaushikkr-dev092005.github.io/blackbox-relate/viewer/incident.html)** (no sign-in, works offline after setup). It opens on one question: *two agents broke five tests, which decision would you change?* Pick one of four recorded decisions and the page shows the failing test, the edited lines, the test outcomes that change, the dependency path, and the exact Cypher. Every number below is a result computed from `stores/trace.rl`; `tests/trace/test_incident.py` asserts the same numbers against the store.
+
+{{INCIDENT_TABLE}}
+
+Reproduce a row from a clean checkout, in a temporary store that never touches the committed one (names already in the store are never reused):
+
+```bash
+python -m blackbox reproduce both          # original | ada | cy | both ; add --full to re-execute everything from scratch and compare
+```
+
+```text
+{{REPRODUCE_BOTH}}
+```
+
+**Can the verdict itself be trusted?** An older rule called a write a lost update whenever it cited a read that another agent's write had since replaced. That is a fact about *order*. The write may still have kept the other agent's change. `blackbox hazards` now decides three things separately: whether the read was current, what the written bytes did to each intervening change, and what is true at the end. Three tiny edit logs show it:
+
+{{CONTROL_TABLE}}
+
 **Start with the overwrite.** Open the trace at event 57. Ben has just written a fix. Ada's edit at 138 uses her earlier read and discards it. Open the fork comparison to see which test passes when she refreshes that read. [Inspect event 57](https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html#mode=hazards&sel=57) · [Compare the replay](https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html#mode=compare&run=fix-race-replay)
 
 [Explore the judge walkthrough](#judge-walkthrough) · [Open the guard demo](https://kaushikkr-dev092005.github.io/blackbox-relate/) · [Investigate your own trace](#investigate-your-own-trace)
@@ -30,7 +50,7 @@ Needs Python 3.11+ and Git. It does not need the Relate CLI, Node, a browser ext
 ```bash
 git clone https://github.com/kaushikkr-dev092005/blackbox-relate.git && cd blackbox-relate
 pip install -e .
-python -m blackbox verify --store stores/trace.rl --pin stores/trace.pins.json   # 8 hash chains + pinned heads
+python -m blackbox verify --store stores/trace.rl --pin stores/trace.pins.json   # 11 hash chains + pinned heads
 python -m blackbox blame planted                                                  # who broke the build, with evidence
 python -m http.server 8000                                                        # then open http://localhost:8000/viewer/
 ```
@@ -101,7 +121,7 @@ After installation, use these commands and viewer actions to inspect the same ev
 
 ## How it uses Relate
 
-- **Mode:** two stores, both **single `.rl` files**: [`stores/trace.rl`](stores/trace.rl) (act 2, 8 runs, {{TRACE_KB}} KB) and [`stores/demo-flight.rl`](stores/demo-flight.rl) (act 1, {{RL_KB}} KB). A **directory store** (`runs/live/`) exists only while the guard demo is running.
+- **Mode:** two stores, both **single `.rl` files**: [`stores/trace.rl`](stores/trace.rl) (act 2, 11 runs, {{TRACE_KB}} KB) and [`stores/demo-flight.rl`](stores/demo-flight.rl) (act 1, {{RL_KB}} KB). A **directory store** (`runs/live/`) exists only while the guard demo is running.
 - **Why this mode:**
   - *Single file* is one portable artefact a judge can inspect, diff, attach to a ticket or hand to a read-only auditor agent. `relate clone` produces it.
   - *Directory while running* because `--read-only=live` can follow a writer only on a directory store (a `.rl` is locked whole by its writer). Both facts are tested (`tests/test_live_follow.py`).
@@ -138,7 +158,7 @@ irm https://relatedb.ai/install.ps1 | iex                # Windows PowerShell; t
 
 | Path | What |
 |---|---|
-| `stores/trace.rl` | **Act 2**: 8 runs in one Relate single-file store: the recorded `planted` run, the clean `control`, three forks and their incremental replays. Inspect with `relate --database stores/trace.rl --read-only`, Python (`relate.connect(path, read_only=True)`), or the auditor command above. |
+| `stores/trace.rl` | **Act 2**: 11 runs in one Relate single-file store: the recorded `planted` run, the clean `control`, three forks and their incremental replays, and three small edit logs (`config-lost`, `config-kept`, `config-withheld`) that are the controls for the lost-update verdict. Inspect with `relate --database stores/trace.rl --read-only`, Python (`relate.connect(path, read_only=True)`), or the auditor command above. |
 | `stores/trace.pins.json` | The hash-chain head of every run, pinned. `verify --pin` reports missing runs, unpinned runs, and changed heads. Add `--run ID` to check a subset. |
 | `stores/demo-flight.rl`, `stores/demo-flight.graph.json` | **Act 1**: the guard recording and its JSON projection. |
 | `viewer/data/` | The trace store exported for the browser (`scripts/export_viewer_data.py`; tests fail if it drifts from `stores/trace.rl`). `native/` is the store itself in Relate's JSON snapshot codec; the viewer writes it into an OPFS store and opens it, so the browser queries the real store. `trace.graph.json` is the fallback, shown in the viewer's badge when used. |
@@ -167,7 +187,7 @@ The `planted` run: three agents (ada, ben, cy), 150 events, 22 file versions, 23
 
 ### Hazards: stale reads, clobbers, loops, invented APIs
 
-Each detector is one statement. This is the stale-read one (agent A read version v, another agent replaced it, A later wrote from that read). For imported events it also requires that the edit declares that version as its base and cites that read. [Detector queries](docs/QUERIES.md)
+A stale read is a fact about **order**; a lost update is a fact about **content**. `hazards` answers three questions separately for every file write: was the read it was built on *current*, *outdated* or *insufficient* evidence; what was the *effect at the write* on each change that landed in between (preserved, removed, partial or indeterminate, compared byte for byte); and what is the *state at the end* (still missing, restored, partially restored). Only an outdated read whose write removed content is reported as `CLOBBERED`. An outdated read that kept the other agent's change is a low-severity `STALE_READ` and accuses nobody, and a write without a recorded read or base is reported as *could not be assessed*, which is not the same as clean. This is the query behind the browser's "Which reads were stale, and was anything lost?" question. [Detector queries](docs/QUERIES.md)
 
 ```cypher
 {{STALE_READS}}

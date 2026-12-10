@@ -1,0 +1,10 @@
+{
+  "format": "blackbox-edits/1",
+  "initial_files": {"server.conf": "workers=2\n"},
+  "events": [
+    {"kind": "read", "agent": "release", "path": "server.conf", "observed_version": 0},
+    {"kind": "read", "agent": "ops", "path": "server.conf", "observed_version": 0},
+    {"kind": "write", "agent": "ops", "path": "server.conf", "read_seq": 2, "base_version": 0, "content": "workers=4\n"},
+    {"kind": "write", "agent": "release", "path": "server.conf", "read_seq": 1, "content": "workers=2\nport=8080\n"}
+  ]
+}

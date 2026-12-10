@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from blackbox.queries import PRESETS  # noqa: E402
-from blackbox.trace import hazards  # noqa: E402
+from blackbox.store import open_store  # noqa: E402
+from blackbox.trace import hazards, incident  # noqa: E402
 from blackbox.timeline import print_timeline  # noqa: E402
 from blackbox.verify import run_verify  # noqa: E402
 
@@ -43,6 +44,34 @@ def captured(fn, *args) -> str:
     return buf.getvalue().rstrip("\n")
 
 
+def incident_table() -> str:
+    """The four choices as the store answers them (the same summaries the incident view and `blackbox reproduce` show)."""
+    conn = open_store(TRACE, read_only=True)
+    try:
+        lines = ["| Choice | Final failures | Named test changes | Original events re-executed / reused / removed / inserted | Events in the replay |", "|---|---:|---|---|---:|"]
+        for c in incident.CHOICES:
+            s = incident.summarise(conn, c)
+            flips = "<br>".join(f"`{f['test']}`" for f in s.get("flips", [])) or "none"
+            k = s.get("counts")
+            cost = f"{k['rerun']} of {k['original']} ({100 * k['rerun'] / k['original']:.1f}%) / {k['reused']} / {k['removed']} / {k['inserted']}" if k else "not a replay"
+            lines.append(f"| {c['title']} | {s['failures']} of {s['tests']} | {flips} | {cost} | {k['replay'] if k else incident.rows(conn, 'MATCH (r:Run {id: $r}) RETURN r.events AS n', r=c['run'])[0]['n']} |")
+        return "\n".join(lines)
+    finally:
+        conn.close()
+
+
+def control_table() -> str:
+    conn = open_store(TRACE, read_only=True)
+    try:
+        lines = ["| Case | Read freshness | Effect at the write | State at the end | Conclusion |", "|---|---|---|---|---|"]
+        for ctl in incident.CONTROLS.values():
+            a = max(incident.rows(conn, incident.QUERIES["assessments"], run=ctl["run"]), key=lambda r: r["write_seq"])
+            lines.append(f"| {ctl['title']} (`{ctl['run']}`) | {a['freshness']} | {a['effect'] or 'not assessed'} | {a['end_state'] or 'unknown'} | {a['verdict'].replace('_', ' ')} |")
+        return "\n".join(lines)
+    finally:
+        conn.close()
+
+
 def render() -> str:
     text = (ROOT / "docs" / "README.md.in").read_text(encoding="utf-8")
     subs = {
@@ -55,6 +84,7 @@ def render() -> str:
         "TRACE_WASTE": cli("waste", "planted"),
         "TRACE_VERIFY": cli("verify", "--store", "stores/trace.rl", "--pin", "stores/trace.pins.json"),
         "STALE_READS": hazards.STALE_READS.strip("\n"),
+        "INCIDENT_TABLE": incident_table(), "CONTROL_TABLE": control_table(), "REPRODUCE_BOTH": cli("reproduce", "both"),
         "REPLAY": captured(print_timeline, str(FLIGHT)),
         # The canonical checksum covers step timestamps, so it changes whenever `demo` regenerates the recording.
         # Mask just that hash so running `demo` does not make the README (and its freshness test) stale.

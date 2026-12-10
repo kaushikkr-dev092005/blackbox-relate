@@ -1,0 +1,132 @@
+{
+ "run": "planted",
+ "choices": [
+  {
+   "id": "original",
+   "title": "Original recording",
+   "run": "planted",
+   "fork": null,
+   "replay": null,
+   "steps": [],
+   "decision": "Change nothing. This is what the three agents did."
+  },
+  {
+   "id": "ada",
+   "title": "Refresh Ada's read",
+   "run": "planted",
+   "fork": "fix-race",
+   "replay": "fix-race-replay",
+   "steps": [
+    "ada.r_li"
+   ],
+   "decision": "Ada's read of ledger/lineitem.py is marked wrong, so she reads the file again just before she edits it."
+  },
+  {
+   "id": "cy",
+   "title": "Correct Cy's helper call",
+   "run": "planted",
+   "fork": "fix-hallucination",
+   "replay": "fix-hallucination-replay",
+   "steps": [
+    "cy.plan"
+   ],
+   "decision": "Cy's plan is marked wrong, so the report code calls a helper that exists instead of the one it invented."
+  },
+  {
+   "id": "both",
+   "title": "Apply both corrections",
+   "run": "planted",
+   "fork": "fix-both",
+   "replay": "fix-both-replay",
+   "steps": [
+    "ada.r_li",
+    "cy.plan"
+   ],
+   "decision": "Both decisions above, replayed together."
+  }
+ ],
+ "controls": {
+  "lost": {
+   "run": "config-lost",
+   "source": "examples/config-race.json",
+   "title": "Real loss",
+   "note": "Release wrote from an old read and its bytes dropped Ops' change."
+  },
+  "kept": {
+   "run": "config-kept",
+   "source": "examples/config-race-kept.json",
+   "title": "Preserved change",
+   "note": "Same old read, same order of events, but the bytes written keep Ops' change."
+  },
+  "withheld": {
+   "run": "config-withheld",
+   "source": "examples/config-race-withheld.json",
+   "title": "Evidence withheld",
+   "note": "The loss is real, but the write does not say which version it was based on."
+  }
+ },
+ "queries": {
+  "final_results": "\nMATCH (e:Event {run: $run, kind: 'test_run'}) WITH e ORDER BY e.seq DESC LIMIT 1\nMATCH (e)-[t:TRIGGERED]->(x:Test)\nRETURN e.seq AS run_seq, x.nodeid AS test, t.result AS result ORDER BY test",
+  "final_payload": "\nMATCH (e:Event {run: $run, kind: 'test_run'}) WITH e ORDER BY e.seq DESC LIMIT 1\nRETURN e.seq AS seq, e.payload AS payload",
+  "stale_reads": "\nMATCH (r:Event {run: $run, kind: 'file_read'})-[s:STALE_READ]->(w:Event {run: $run})\nMATCH (ed:Event {run: $run, kind: 'file_write', agent: r.agent})-[:ASSESSED]->(a:Assessment {freshness: 'outdated', read_seq: r.seq})\nWHERE a.write_seq = ed.seq AND s.write_seq = ed.seq\nRETURN r.seq AS read_seq, r.agent AS reader, s.stale_version AS stale_version, w.seq AS overwritten_at, w.agent AS other_agent,\n       s.lost_version AS lost_version, ed.seq AS write_seq, s.effect AS effect, s.end_state AS end_state, s.severity AS severity\nORDER BY read_seq, overwritten_at",
+  "clobbers": "\nMATCH (ed:Event {run: $run})-[c:CLOBBERED]->(w:Event {run: $run})\nRETURN ed.seq AS write_seq, ed.agent AS writer, w.seq AS lost_event, w.agent AS other_agent, c.effect AS effect, c.end_state AS end_state,\n       c.severity AS severity, c.lost_version AS lost_version, c.clobbering_version AS clobbering_version, c.affected AS affected\nORDER BY write_seq, lost_event",
+  "assessments": "\nMATCH (ed:Event {run: $run})-[:ASSESSED]->(a:Assessment)\nRETURN ed.seq AS write_seq, ed.agent AS writer, a.path AS path, a.freshness AS freshness, a.effect AS effect, a.end_state AS end_state,\n       a.verdict AS verdict, a.reasons AS reasons\nORDER BY write_seq",
+  "counts": "\nMATCH (r:Run {id: $replay}) MATCH (o:Run {id: r.root})\nRETURN o.id AS original_run, o.events AS original, r.events AS replay, r.reexecuted AS rerun, r.reused AS reused,\n       r.inserted AS inserted, o.events - r.reexecuted - r.reused AS removed",
+  "intervened": "\nMATCH (e:Event {run: $run, step: $step}) RETURN e.seq AS seq, e.kind AS kind, e.agent AS agent, e.name AS name, e.ekey AS ekey,\n       e.payload AS payload ORDER BY seq",
+  "intervened_in_replay": "\nMATCH (e:Event {run: $replay}) WHERE e.ekey IN $ekeys OR e.step IN $inserted\nRETURN e.seq AS seq, e.kind AS kind, e.agent AS agent, e.name AS name, e.ekey AS ekey, e.payload AS payload ORDER BY seq",
+  "dependency_path": "\nMATCH (c:Event {run: $run, seq: $seq}), (t:Event {run: $run, seq: $final})\nMATCH p = SHORTEST 1 (t)-[:DERIVED_FROM]->+(c)\nRETURN length(p) AS hops, [x IN nodes(p) | x.seq] AS seqs, [x IN nodes(p) | x.agent + ' ' + x.kind + ' ' + x.name] AS labels,\n       [r IN relationships(p) | r.rule] AS rules",
+  "final_files": "\nMATCH (v:FileVersion {run: $run}) WHERE NOT EXISTS { MATCH (n:FileVersion)-[:SUPERSEDES]->(v) }\nOPTIONAL MATCH (w:Event)-[:WROTE]->(v)\nRETURN v.path AS path, v.version_no AS version_no, v.content AS content, v.content_hash AS hash, w.seq AS writer_seq\nORDER BY path",
+  "loss_versions": "\nMATCH (ed:Event {run: $run})-[c:CLOBBERED]->(w:Event {run: $run})\nMATCH (ed)-[:WROTE]->(after:FileVersion)-[:SUPERSEDES]->(head:FileVersion)\nMATCH (w)-[:WROTE]->(change:FileVersion)-[:SUPERSEDES]->(before:FileVersion)\nRETURN ed.seq AS write_seq, ed.agent AS writer, w.seq AS lost_event, w.agent AS other_agent, change.path AS path,\n       before.content AS before, change.content AS change, after.content AS after, before.version_no AS before_no,\n       change.version_no AS change_no, after.version_no AS after_no, c.effect AS effect, c.end_state AS end_state, c.affected AS affected"
+ },
+ "reproduce": "python -m blackbox reproduce {id}",
+ "full_rerun": [
+  {
+   "choice": "ada",
+   "equal": true,
+   "leak": null,
+   "same_event_keys": true,
+   "same_payload_hashes": true,
+   "same_parent_edges": true,
+   "same_final_files": true,
+   "same_test_outcomes": true,
+   "events": 153,
+   "full_events": 153,
+   "files_compared": 12,
+   "tests_compared": 42,
+   "executed_incrementally": 21,
+   "executed_from_scratch": 153
+  },
+  {
+   "choice": "cy",
+   "equal": true,
+   "leak": null,
+   "same_event_keys": true,
+   "same_payload_hashes": true,
+   "same_parent_edges": true,
+   "same_final_files": true,
+   "same_test_outcomes": true,
+   "events": 150,
+   "full_events": 150,
+   "files_compared": 12,
+   "tests_compared": 42,
+   "executed_incrementally": 78,
+   "executed_from_scratch": 150
+  },
+  {
+   "choice": "both",
+   "equal": true,
+   "leak": null,
+   "same_event_keys": true,
+   "same_payload_hashes": true,
+   "same_parent_edges": true,
+   "same_final_files": true,
+   "same_test_outcomes": true,
+   "events": 151,
+   "full_events": 151,
+   "files_compared": 12,
+   "tests_compared": 42,
+   "executed_incrementally": 86,
+   "executed_from_scratch": 151
+  }
+ ]
+}

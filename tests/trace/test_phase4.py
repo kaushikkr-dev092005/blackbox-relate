@@ -145,6 +145,7 @@ def test_the_committed_store_verifies_and_matches_its_pins():
     reports = verify.verify_store(c, pins=json.loads(PINS.read_text()))
     c.close()
     assert [(r.run, r.ok, r.events) for r in reports] == [
+        ("config-kept", True, 4), ("config-lost", True, 4), ("config-withheld", True, 4),
         ("control", True, 103), ("fix-both", True, 150), ("fix-both-replay", True, 151), ("fix-hallucination", True, 150),
         ("fix-hallucination-replay", True, 150), ("fix-race", True, 150), ("fix-race-replay", True, 153), ("planted", True, 150)]
     assert all(len(r.checks) == 2 for r in reports)
@@ -223,7 +224,7 @@ def cli(*args):
 @needs_store
 def test_verify_cli_exit_codes(tmp_path):
     ok = cli("verify", "--store", str(STORE), "--pin", str(PINS))
-    assert ok.returncode == 0 and "8/8 runs intact" in ok.stdout and "all match" in ok.stdout
+    assert ok.returncode == 0 and "11/11 runs intact" in ok.stdout and "all match" in ok.stdout
     bad = tmp_path / "bad.rl"
     shutil.copy(STORE, bad)
     c = open_store(bad)

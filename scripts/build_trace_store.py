@@ -17,16 +17,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from blackbox.store import open_store  # noqa: E402
-from blackbox.trace import fork, hazards, replay, verify, waste  # noqa: E402
+from blackbox.trace import fork, hazards, incident, replay, verify, waste  # noqa: E402
+from blackbox.trace.ingest import import_trace  # noqa: E402
 from blackbox.trace.recorder import record  # noqa: E402
 from blackbox.trace.scenarios import SCENARIOS  # noqa: E402
 
-# (fork name, fork point, steps marked wrong). The fork point is the last event before the first intervened step.
-COUNTERFACTUALS = [
-    ("fix-race", 37, ["ada.r_li"]),
-    ("fix-hallucination", 20, ["cy.plan"]),
-    ("fix-both", 20, ["ada.r_li", "cy.plan"]),
-]
+# (fork name, fork point, steps marked wrong): the single source is blackbox/trace/incident.py, shared with lackbox reproduce.
+COUNTERFACTUALS = list(incident.COUNTERFACTUALS.values())
 
 
 def tx(conn, fn):
@@ -51,6 +48,8 @@ def main() -> int:
         store.unlink()
     record(SCENARIOS["planted"](), "planted", store, kind="recorded")
     record(SCENARIOS["control"](), "control", store, kind="control")
+    for control in incident.CONTROLS.values():      # the same lost-update rule on three small edit logs: a real loss, a kept change, withheld evidence
+        import_trace(ROOT / control["source"], control["run"], store)
     conn = open_store(store)
     try:
         # materialise the hazards of the recorded run so the viewer and `blame` can read them from the graph
@@ -69,6 +68,8 @@ def main() -> int:
                   f"({result.reexecuted_pct}%), reused {result.reused_events}")
         for run_id in [r["id"] for r in (x.data() for x in conn.execute("MATCH (r:Run) RETURN r.id AS id ORDER BY id").fetchall())]:
             tx(conn, lambda r=run_id: waste.materialise(conn, r))
+        for run_id in [r["id"] for r in (x.data() for x in conn.execute("MATCH (r:Run) WHERE r.kind <> 'fork' RETURN r.id AS id ORDER BY id").fetchall())]:
+            tx(conn, lambda r=run_id: hazards.materialise(conn, r, hazards.find(conn, r)))   # every executed run: assessments, edges, coverage
         reports = verify.verify_store(conn)
         print(verify.render(reports))
         if not all(r.ok for r in reports):

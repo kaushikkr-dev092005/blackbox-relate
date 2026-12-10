@@ -37,7 +37,7 @@ def add_arguments(sub) -> None:
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_blame)
 
-    p = sub.add_parser("hazards", help="detect stale reads, clobbered writes, doom loops and hallucinated APIs, and record them in the store")
+    p = sub.add_parser("hazards", help="assess every edit (read freshness, effect at the write, end state), and detect lost updates, doom loops and hallucinated APIs, and record them in the store")
     p.add_argument("run")
     p.add_argument("--store", default=DEFAULT_STORE)
     p.add_argument("--no-write", action="store_true", help="report only; do not materialise STALE_READ / CLOBBERED / Loop in the store")
@@ -88,6 +88,13 @@ def add_arguments(sub) -> None:
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_waste)
 
+    p = sub.add_parser("reproduce", help="reproduce one choice of the incident view (original, ada, cy, both) from scratch in an isolated temporary store")
+    p.add_argument("choice", choices=["original", "ada", "cy", "both"])
+    p.add_argument("--store", default=None, help="write to this store instead of a temporary one (existing run names are never reused)")
+    p.add_argument("--full", action="store_true", help="also re-execute the whole scenario from scratch and compare it with the incremental replay")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_reproduce)
+
     p = sub.add_parser("counts", help="per-type node and edge counts of a run (the Phase 1 acceptance query)")
     p.add_argument("run")
     p.add_argument("--store", default=DEFAULT_STORE)
@@ -115,6 +122,43 @@ def cmd_record(args) -> int:
         return 5
     print(json.dumps(summary, indent=2))
     return 0
+
+
+def cmd_reproduce(args) -> int:
+    from blackbox.store import StoreLocked
+    from blackbox.trace import fullrerun, incident, reproduce
+
+    choice = next(c for c in incident.CHOICES if c["id"] == args.choice)
+    try:
+        summary = reproduce.reproduce(args.choice, args.store)
+        full = None
+        if args.full and choice["replay"]:
+            import shutil
+            import tempfile
+            from blackbox.store import open_store
+            with tempfile.TemporaryDirectory(prefix="bbx-full-") as tmp:
+                shutil.copy(reproduce.COMMITTED, Path(tmp) / "t.rl")
+                conn = open_store(Path(tmp) / "t.rl", read_only=True)
+                try:
+                    full = fullrerun.compare(conn, choice)
+                finally:
+                    conn.close()
+    except (ValueError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except StoreLocked as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 5
+    if args.json:
+        print(json.dumps({**summary, "full_rerun": full}, indent=2))
+    else:
+        print(reproduce.render(summary, choice))
+        if full:
+            ok = lambda b: "same" if b else "DIFFERENT"  # noqa: E731
+            print(f"  full rerun from scratch ({full['executed_from_scratch']} events executed, against {full['executed_incrementally']} incrementally): "
+                  f"event keys {ok(full['same_event_keys'])}, payload hashes {ok(full['same_payload_hashes'])}, parent edges {ok(full['same_parent_edges'])}, "
+                  f"final files {ok(full['same_final_files'])}, {full['tests_compared']} test outcomes {ok(full['same_test_outcomes'])}")
+    return 0 if summary["intact"] and summary["matches_committed"] is not False and (full is None or full["equal"]) else 1
 
 
 def cmd_edit_bases(args) -> int:
@@ -202,7 +246,8 @@ def cmd_hazards(args) -> int:
     finally:
         conn.close()
     print(json.dumps(found, indent=2) if args.json else render.hazards(found))
-    return 0 if not (found["stale_reads"] or found["loops"] or found["hallucinations"]) else 3
+    # exit 3 = a supported finding. A stale read whose change survived, or an edit that could not be assessed, is reported but is not one.
+    return 0 if not (found["clobbered"] or found["loops"] or found["hallucinations"]) else 3
 
 
 def _writable(store):

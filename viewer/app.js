@@ -760,7 +760,7 @@ function wire() {
   const set = (sel, name, size = 20) => { const el = $(sel); if (el) el.innerHTML = iconSvg(name, size); };
   set('[data-mode="workflow"]', "layers", 22); set('[data-mode="code"]', "graph", 22); set('[data-mode="evidence"]', "alert", 22);
   set('[data-mode="tests"]', "flask", 22); set('[data-mode="console"]', "console", 22); set("#explToggle", "chevrons", 20);
-  set("#navTrace", "graph", 22); set("#searchBtn", "search", 15); set("#openLbl", "open", 15); set("#cypherBtn", "console", 15); set("#opfsBtn", "store", 15); set("#plusBtn", "plus", 16);
+  set("#navTrace", "graph", 22); set("#navIncident", "alert", 22); set("#searchBtn", "search", 15); set("#openLbl", "open", 15); set("#cypherBtn", "console", 15); set("#opfsBtn", "store", 15); set("#plusBtn", "plus", 16);
   set("#toolSelect", "cursor", 17); set("#toolFocus", "focus", 17); set("#zoomIn", "zoomIn", 17); set("#zoomOut", "zoomOut", 17); set("#fitBtn", "fit", 17);
   set("#prev", "prev", 17); set("#next", "next", 17);
   setPlayLabel();

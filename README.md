@@ -4,6 +4,47 @@
 
 [![CI](https://github.com/kaushikkr-dev092005/blackbox-relate/actions/workflows/ci.yml/badge.svg)](https://github.com/kaushikkr-dev092005/blackbox-relate/actions/workflows/ci.yml) MIT licence · Relate pinned at 1.5.0 · Python 3.11+ · no LLM, no API key, works offline
 
+## Which Agent Erased the Fix?
+
+**[Open the incident view](https://kaushikkr-dev092005.github.io/blackbox-relate/viewer/incident.html)** (no sign-in, works offline after setup). It opens on one question: *two agents broke five tests, which decision would you change?* Pick one of four recorded decisions and the page shows the failing test, the edited lines, the test outcomes that change, the dependency path, and the exact Cypher. Every number below is a result computed from `stores/trace.rl`; `tests/trace/test_incident.py` asserts the same numbers against the store.
+
+| Choice | Final failures | Named test changes | Original events re-executed / reused / removed / inserted | Events in the replay |
+|---|---:|---|---|---:|
+| Original recording | 5 of 42 | none | not a replay | 150 |
+| Refresh Ada's read | 4 of 42 | `tests/test_unit_price_validation.py::test_negative_unit_price_is_rejected` | 18 of 150 (12.0%) / 132 / 0 / 3 | 153 |
+| Correct Cy's helper call | 1 of 42 | `tests/test_payments.py::test_installments_sum_to_total`<br>`tests/test_report.py::test_render_report_lists_totals`<br>`tests/test_report.py::test_revenue_summary_counts_invoices`<br>`tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice` | 78 of 150 (52.0%) / 72 / 0 / 0 | 150 |
+| Apply both corrections | 0 of 42 | `tests/test_payments.py::test_installments_sum_to_total`<br>`tests/test_report.py::test_render_report_lists_totals`<br>`tests/test_report.py::test_revenue_summary_counts_invoices`<br>`tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice`<br>`tests/test_unit_price_validation.py::test_negative_unit_price_is_rejected` | 83 of 150 (55.3%) / 65 / 2 / 3 | 151 |
+
+Reproduce a row from a clean checkout, in a temporary store that never touches the committed one (names already in the store are never reused):
+
+```bash
+python -m blackbox reproduce both          # original | ada | cy | both ; add --full to re-execute everything from scratch and compare
+```
+
+```text
+REPRODUCE  both  (Apply both corrections)
+  store: <temporary store, deleted afterwards>
+  Both decisions above, replayed together.
+  forked planted as fix-both, replayed as fix-both-replay
+  re-executed 83 of the 150 original events (55.3%), reused 65, 2 no longer occur, 3 inserted; the replay has 151 events
+  final test run: 0 failing of 42
+    tests/test_payments.py::test_installments_sum_to_total: fail -> pass
+    tests/test_report.py::test_render_report_lists_totals: fail -> pass
+    tests/test_report.py::test_revenue_summary_counts_invoices: fail -> pass
+    tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice: fail -> pass
+    tests/test_unit_price_validation.py::test_negative_unit_price_is_rejected: fail -> pass
+  recorded history intact (hash chain): yes
+  same result as the committed fixture: yes
+```
+
+**Can the verdict itself be trusted?** An older rule called a write a lost update whenever it cited a read that another agent's write had since replaced. That is a fact about *order*. The write may still have kept the other agent's change. `blackbox hazards` now decides three things separately: whether the read was current, what the written bytes did to each intervening change, and what is true at the end. Three tiny edit logs show it:
+
+| Case | Read freshness | Effect at the write | State at the end | Conclusion |
+|---|---|---|---|---|
+| Real loss (`config-lost`) | outdated | removed | still missing | lost update |
+| Preserved change (`config-kept`) | outdated | preserved | preserved | stale read preserved |
+| Evidence withheld (`config-withheld`) | insufficient | not assessed | unknown | unassessable |
+
 **Start with the overwrite.** Open the trace at event 57. Ben has just written a fix. Ada's edit at 138 uses her earlier read and discards it. Open the fork comparison to see which test passes when she refreshes that read. [Inspect event 57](https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html#mode=hazards&sel=57) · [Compare the replay](https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html#mode=compare&run=fix-race-replay)
 
 [Explore the judge walkthrough](#judge-walkthrough) · [Open the guard demo](https://kaushikkr-dev092005.github.io/blackbox-relate/) · [Investigate your own trace](#investigate-your-own-trace)
@@ -30,7 +71,7 @@ Needs Python 3.11+ and Git. It does not need the Relate CLI, Node, a browser ext
 ```bash
 git clone https://github.com/kaushikkr-dev092005/blackbox-relate.git && cd blackbox-relate
 pip install -e .
-python -m blackbox verify --store stores/trace.rl --pin stores/trace.pins.json   # 8 hash chains + pinned heads
+python -m blackbox verify --store stores/trace.rl --pin stores/trace.pins.json   # 11 hash chains + pinned heads
 python -m blackbox blame planted                                                  # who broke the build, with evidence
 python -m http.server 8000                                                        # then open http://localhost:8000/viewer/
 ```
@@ -101,7 +142,7 @@ After installation, use these commands and viewer actions to inspect the same ev
 
 ## How it uses Relate
 
-- **Mode:** two stores, both **single `.rl` files**: [`stores/trace.rl`](stores/trace.rl) (act 2, 8 runs, 3180 KB) and [`stores/demo-flight.rl`](stores/demo-flight.rl) (act 1, 76 KB). A **directory store** (`runs/live/`) exists only while the guard demo is running.
+- **Mode:** two stores, both **single `.rl` files**: [`stores/trace.rl`](stores/trace.rl) (act 2, 11 runs, 3240 KB) and [`stores/demo-flight.rl`](stores/demo-flight.rl) (act 1, 76 KB). A **directory store** (`runs/live/`) exists only while the guard demo is running.
 - **Why this mode:**
   - *Single file* is one portable artefact a judge can inspect, diff, attach to a ticket or hand to a read-only auditor agent. `relate clone` produces it.
   - *Directory while running* because `--read-only=live` can follow a writer only on a directory store (a `.rl` is locked whole by its writer). Both facts are tested (`tests/test_live_follow.py`).
@@ -138,7 +179,7 @@ irm https://relatedb.ai/install.ps1 | iex                # Windows PowerShell; t
 
 | Path | What |
 |---|---|
-| `stores/trace.rl` | **Act 2**: 8 runs in one Relate single-file store: the recorded `planted` run, the clean `control`, three forks and their incremental replays. Inspect with `relate --database stores/trace.rl --read-only`, Python (`relate.connect(path, read_only=True)`), or the auditor command above. |
+| `stores/trace.rl` | **Act 2**: 11 runs in one Relate single-file store: the recorded `planted` run, the clean `control`, three forks and their incremental replays, and three small edit logs (`config-lost`, `config-kept`, `config-withheld`) that are the controls for the lost-update verdict. Inspect with `relate --database stores/trace.rl --read-only`, Python (`relate.connect(path, read_only=True)`), or the auditor command above. |
 | `stores/trace.pins.json` | The hash-chain head of every run, pinned. `verify --pin` reports missing runs, unpinned runs, and changed heads. Add `--run ID` to check a subset. |
 | `stores/demo-flight.rl`, `stores/demo-flight.graph.json` | **Act 1**: the guard recording and its JSON projection. |
 | `viewer/data/` | The trace store exported for the browser (`scripts/export_viewer_data.py`; tests fail if it drifts from `stores/trace.rl`). `native/` is the store itself in Relate's JSON snapshot codec; the viewer writes it into an OPFS store and opens it, so the browser queries the real store. `trace.graph.json` is the fallback, shown in the viewer's badge when used. |
@@ -152,6 +193,9 @@ A raw `.rl` cannot be opened directly in the browser (spike S5 tried; it opened 
 The `planted` run: three agents (ada, ben, cy), 150 events, 22 file versions, 238 `DERIVED_FROM` edges, one stale read, one doom loop and one invented API.
 
 ```text
+config-kept            imported      4 events  scenario=blackbox-edits/1
+config-lost            imported      4 events  scenario=blackbox-edits/1
+config-withheld        imported      4 events  scenario=blackbox-edits/1
 control                control     103 events  scenario=sprint-control
 fix-both               fork        150 events  scenario=sprint-planted  forked from planted at seq 20
 fix-both-replay        replay      151 events  scenario=sprint-planted  forked from fix-both at seq 20
@@ -177,7 +221,7 @@ Descendant cone (blast radius):     0 events  (none)
 
 Root-cause CANDIDATES (5 file writes in the cone; top 3 by recorded evidence):
   1. #138 ada wrote ledger/lineitem.py -> planted:ledger/lineitem.py@v2   (score 6.7)
-       - overwrote another agent's change (CLOBBERED): its content was lost
+       - wrote from an outdated read (v0) and removed ben's change from #57 (CLOBBERED); end state: still missing
        - reaches the target only through the workspace (the tests ran in a tree containing this write)
        - 1 causal hop from the target
        causal path: 150 ada commit git_commit  <-  138 ada file_write ledger/lineitem.py   [workspace]
@@ -198,29 +242,28 @@ Note: Candidates are ranked by recorded evidence; causality is inferred from dat
 
 ### Hazards: stale reads, clobbers, loops, invented APIs
 
-Each detector is one statement. This is the stale-read one (agent A read version v, another agent replaced it, A later wrote from that read). For imported events it also requires that the edit declares that version as its base and cites that read. [Detector queries](docs/QUERIES.md)
+A stale read is a fact about **order**; a lost update is a fact about **content**. `hazards` answers three questions separately for every file write: was the read it was built on *current*, *outdated* or *insufficient* evidence; what was the *effect at the write* on each change that landed in between (preserved, removed, partial or indeterminate, compared byte for byte); and what is the *state at the end* (still missing, restored, partially restored). Only an outdated read whose write removed content is reported as `CLOBBERED`. An outdated read that kept the other agent's change is a low-severity `STALE_READ` and accuses nobody, and a write without a recorded read or base is reported as *could not be assessed*, which is not the same as clean. This is the query behind the browser's "Which reads were stale, and was anything lost?" question. [Detector queries](docs/QUERIES.md)
 
 ```cypher
-MATCH (r:Event {run: $run, kind: 'file_read'})-[:READ]->(old:FileVersion)<-[:SUPERSEDES]-(lost:FileVersion)<-[:WROTE]-(w:Event)
-MATCH (ed:Event {run: $run, kind: 'file_write'})-[:WROTE]->(out:FileVersion)
-WHERE ed.agent = r.agent AND w.agent <> r.agent AND old.path = out.path
-  AND r.seq < w.seq AND w.seq < ed.seq
-  AND EXISTS { (ed)-[:DERIVED_FROM*1..8]->(r) }
-  AND (NOT EXISTS { (:Run {id: $run, scenario: 'blackbox-edits/1'}) } OR
-       (EXISTS { (ed)-[:READ]->(old) } AND EXISTS { (ed)-[:DERIVED_FROM {rule: 'dataflow'}]->(r) }))
-OPTIONAL MATCH (out)-[:SUPERSEDES]->(replaced:FileVersion)
-WITH r, old, lost, w, ed, out, replaced, (ed.seq - w.seq) AS lag
-RETURN DISTINCT r.seq AS read_seq, r.agent AS reader, r.step AS read_step, old.id AS stale_version,
-       w.seq AS overwritten_at, w.agent AS other_agent, lost.id AS lost_version,
-       ed.seq AS write_seq, out.id AS clobbering_version, (replaced.id = lost.id) AS overwrote_it, lag
-ORDER BY read_seq
+MATCH (r:Event {run: $run, kind: 'file_read'})-[s:STALE_READ]->(w:Event {run: $run})
+MATCH (ed:Event {run: $run, kind: 'file_write', agent: r.agent})-[:ASSESSED]->(a:Assessment {freshness: 'outdated', read_seq: r.seq})
+WHERE a.write_seq = ed.seq AND s.write_seq = ed.seq
+RETURN r.seq AS read_seq, r.agent AS reader, s.stale_version AS stale_version, w.seq AS overwritten_at, w.agent AS other_agent,
+       s.lost_version AS lost_version, ed.seq AS write_seq, s.effect AS effect, s.end_state AS end_state, s.severity AS severity
+ORDER BY read_seq, overwritten_at
 ```
 
 ```text
 HAZARDS  run=planted
-  STALE_READ [high]  ada read planted:ledger/lineitem.py@v0 at #39; ben replaced it with planted:ledger/lineitem.py@v1 at #57; ada then wrote planted:ledger/lineitem.py@v2 at #138 (81 events later), overwriting and losing that change
+  CLOBBERED [high]  ada read planted:ledger/lineitem.py@v0 at #39; ben replaced it with planted:ledger/lineitem.py@v1 at #57; ada then wrote planted:ledger/lineitem.py@v2 at #138 (81 events later) and removed that change (lost '        validation.require_non_negative(money.to_decimal(unit_price))'). End state: still missing
   LOOP [high]  cy hit the same failing call with the same failing result 6 times (events #73, #82, #91, #100, #109, #118)
   HALLUCINATED_API  `round_half_up_cents` does not exist; introduced at #68 by cy, ben; reported missing 9 times (first at #73); present in 7 file versions
+  assessed 5 of 10 file writes (4 clean; 1 lost update(s), 0 partial); 5 could NOT be assessed (see the reasons below), which is not the same as clean
+    #77 cy wrote ledger/report.py: unassessable. the agent's read of this file is not recorded; the version the write was based on is not recorded
+    #86 cy wrote ledger/report.py: unassessable. the agent's read of this file is not recorded; the version the write was based on is not recorded
+    #95 cy wrote ledger/report.py: unassessable. the agent's read of this file is not recorded; the version the write was based on is not recorded
+    #104 cy wrote ledger/report.py: unassessable. the agent's read of this file is not recorded; the version the write was based on is not recorded
+    #113 cy wrote ledger/report.py: unassessable. the agent's read of this file is not recorded; the version the write was based on is not recorded
 ```
 
 ![Hazard overlay: the stale read from 39, the clobber by 138, the six-event loop](docs/img/hazards.png)
@@ -238,8 +281,8 @@ HAZARDS  run=planted
 ```text
 DIFF  planted  ->  fix-race-replay
 
-Events: 138 unchanged, 12 changed, 0 removed, 3 added  (A has 150, B has 153)
-Replay cost: 18 of the 150 recorded events re-executed (12.0%), 132 reused from the recording; plus 3 new events the intervention added (so the replay has 153)
+Replay cost (events of the original run, 150): 18 re-executed (12.0%), 132 reused, 0 no longer occur; plus 3 inserted. The replay has 153 events (18 + 132 + 3).
+Recorded outputs (a different question from cost: did an event's output change?): 138 identical, 12 changed, 0 removed, 3 added  (A has 150 events, B has 153)
 
 Test outcome flips (final test run):
   tests/test_unit_price_validation.py::test_negative_unit_price_is_rejected: fail -> pass
@@ -255,15 +298,15 @@ Classes by Cypher over the causal graph: **contributing** (in the data-flow ance
 
 ```text
 WASTE  run=planted
-  NO-OP (objectively wasted: unchanged writes and repeated identical test runs): 40 of 150 events (26.7%), 10 of 38 tool calls, 3646 of 8019 ms of measured wall time (45.5%)
+  NO-OP (objectively wasted: unchanged writes and repeated identical test runs): 40 of 150 events (26.7%), 10 of 38 tool calls, 3065 of 6971 ms of measured wall time (44.0%)
   REVERTED (changes another agent's write discarded): 3 events
   UNUSED (not upstream of the final outcome by data flow; may be legitimate verification, so a baseline, not a verdict): 9 events
   (tokens and cost are not recorded: the agents are scripted; wall time covers file operations and test runs only)
 
   agent   events  wasted      %    no-op  reverted  unused    wasted ms
   ada         39       0   0.0%        0         0       0            0
-  ben         43      11  25.6%        0         3       8          756
-  cy          68      41  60.3%       40         0       1         3646
+  ben         43      11  25.6%        0         3       8          650
+  cy          68      41  60.3%       40         0       1         3065
 ```
 
 ![Waste heatmap](docs/img/waste-heatmap.png)
@@ -273,6 +316,9 @@ WASTE  run=planted
 Each event stores `hash = sha256(canonical_json(core fields) || prev_hash)`. `verify` reports the first broken event. The head of every run is pinned in `stores/trace.pins.json` and checked in CI. **This is tamper-evident, not tamper-proof:** someone who rewrites a whole chain consistently is only caught by the pin, and tests demonstrate that limit (12 single-edit attacks are caught at the right event; a consistent rewrite passes without the pin and fails with it).
 
 ```text
+OK        config-kept           4 events  head 3a5cf78ab8e75b55...
+OK        config-lost           4 events  head 11cf8aa902982884...
+OK        config-withheld       4 events  head ac22c4c7edb6cb9a...
 OK        control             103 events  head a95888966676a819...
 OK        fix-both            150 events  head 600d7180e3489151...
 OK        fix-both-replay     151 events  head 22a91d191bc66050...
@@ -282,7 +328,7 @@ OK        fix-race            150 events  head b1ef96a234098ec6...
 OK        fix-race-replay     153 events  head 656ee3415b8280a4...
 OK        planted             150 events  head 83a4402d5454b06f...
 
-verify: 8/8 runs intact
+verify: 11/11 runs intact
 pinned head hashes from trace.pins.json: all match
 ```
 

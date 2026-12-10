@@ -66,11 +66,16 @@ jobs:
         run: node viewer/test/trace.test.mjs
         env:
           CHROME_PATH: /usr/bin/google-chrome
+      - name: Browser suite for the incident view (four choices, deep links, keyboard, mobile width)
+        run: node viewer/test/incident.test.mjs
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
       - name: Browser suites against the assembled Pages site
         run: |
           python scripts/build_site.py _site
           node viewer/test/browser.test.mjs "$PWD/_site"
           node viewer/test/trace.test.mjs "$PWD/_site"
+          node viewer/test/incident.test.mjs "$PWD/_site"
         env:
           CHROME_PATH: /usr/bin/google-chrome
           SITE: "1"

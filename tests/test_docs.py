@@ -1,4 +1,4 @@
-﻿"""The README is generated from code; these tests keep it honest."""
+"""The README is generated from code; these tests keep it honest."""
 import re
 import sys
 from pathlib import Path
@@ -26,7 +26,7 @@ def test_every_preset_query_appears_verbatim_in_the_readme_or_the_query_plans():
 def test_readme_shows_real_output_of_the_trace_commands():
     """The README pastes what the commands print on the committed store; these facts must stay true or the README is regenerated."""
     readme = (REPO / "README.md").read_text(encoding="utf-8")
-    for needle in ("planted                recorded    150 events", "BLAME  run=planted", "STALE_READ [high]", "WASTE  run=planted", "verify: 8/8 runs intact",
+    for needle in ("planted                recorded    150 events", "BLAME  run=planted", "CLOBBERED [high]", "WASTE  run=planted", "verify: 11/11 runs intact",
                    "pinned head hashes from trace.pins.json: all match", "DIFF  planted  ->  fix-race-replay"):
         assert needle in readme, needle
 
