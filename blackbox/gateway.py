@@ -17,7 +17,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable
 
-from blackbox import edits, queries
+from blackbox import claims, edits, queries
+from blackbox.gateway_claims import ClaimsMixin
 from blackbox.embedding import embed
 from blackbox.schema import EMBED_DIM, SCHEMA_DOC, ensure_schema, ensure_vector_indexes
 from blackbox.store import open_store
@@ -69,7 +70,7 @@ def _now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds")
 
 
-class Gateway:
+class Gateway(ClaimsMixin):
     def __init__(self, store_path: str | Path, target_dir: str | Path, run_id: str = "run-1"):
         self.store_path = str(store_path)
         self.target = Path(target_dir).resolve()
@@ -102,6 +103,7 @@ class Gateway:
     def _init_store(self, conn) -> None:
         ensure_schema(conn)
         ensure_vector_indexes(conn)
+        claims.ensure_schema(conn)
         if not conn.execute("MATCH (m:Meta {id: 'seed'}) RETURN count(m) AS c").single()["c"]:
             raise ToolError("store has no seed graph; run `python -m blackbox seed` first")
         if not conn.execute("MATCH (r:Run {id: $r}) RETURN count(r) AS c", {"r": self.run_id}).single()["c"]:
@@ -338,6 +340,20 @@ class Gateway:
             sym = self._db(lambda c: self._symbol(c, symbol_id))
             seq = self.seq + 1
             summary_prefix = f"propose edit {symbol_id}"
+
+            # 0. CLAIM_HELD: another session holds a live claim on this file. Refused before anything is read or written.
+            holder = self._db(lambda c: self._claim_holder(c, sym["file"], agent))
+            if holder:
+                msg = (f"REFUSED: CLAIM_HELD\n{sym['file']} is claimed by {holder['session']} until {holder['expires_at']}. The working tree was not touched. "
+                       f"Edit another file, or ask {holder['session']} to release the claim.")
+
+                def held(conn):
+                    sid = self._step(conn, seq, agent, "propose_edit", "refused", f"{summary_prefix}: CLAIM_HELD by {holder['session']}", msg)
+                    conn.execute("MATCH (st:Step {id: $sid}), (sym:Symbol {id: $sym}) CREATE (st)-[:PROPOSED {seq: $seq}]->(sym)", {"sid": sid, "sym": symbol_id, "seq": seq})
+                    return sid
+                sid = self._txn(held)
+                self.seq = seq
+                return self._result(seq, sid, accepted=False, kind="CLAIM_HELD", message=msg, held_by=holder)
 
             # 1. STALE_BASE
             stale = self._db(lambda c: [r.data() for r in c.execute(

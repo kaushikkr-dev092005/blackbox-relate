@@ -214,6 +214,41 @@ def cmd_doctor(args) -> int:
     return 0 if ok else 1
 
 
+def cmd_claims(args) -> int:
+    """Pre-edit coordination from the shell. Opens the store as its writer, so stop a running `serve` first (or use the MCP tools)."""
+    from blackbox.gateway import Gateway, ToolError
+    from blackbox.store import StoreLocked
+
+    try:
+        gw = Gateway(args.store, args.target)
+    except StoreLocked as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 5
+    except ToolError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    try:
+        if args.action == "check":
+            r = gw.check_edit(args.session, args.path)
+            print(json.dumps(r, indent=2) if args.json else r["explanation"])
+            return {"allow": 0, "advise": 0, "hold": 3, "insufficient": 4}[r["decision"]]
+        if args.action == "claim":
+            r = gw.claim_files(args.session, args.paths, args.request_id, args.ttl)
+            print(json.dumps(r, indent=2))
+            return 0 if r["granted"] else 3
+        if args.action == "release":
+            r = gw.release_claim(args.session, args.paths[0], args.token or "", args.reason)
+            print(json.dumps(r, indent=2))
+            return 0 if r["released"] else 3
+        print(json.dumps(gw.claims_status(args.at), indent=2))
+        return 0
+    except ToolError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        gw.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="blackbox", description="Blackbox.relate")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -244,6 +279,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))
     p.add_argument("--until", type=int, default=None, help="show only steps with seq <= N")
     p.set_defaults(fn=cmd_timeline)
+
+    p = sub.add_parser("claims", help="pre-edit coordination: check, claim, release, status (exit 3 = hold, 4 = insufficient evidence)")
+    p.add_argument("action", choices=["check", "claim", "release", "status"])
+    p.add_argument("--store", default=str(REPO_ROOT / "runs" / "live"))
+    p.add_argument("--target", default=str(REPO_ROOT / "runs" / "work" / "demo-target"))
+    p.add_argument("--session", default="agent")
+    p.add_argument("--path", default=None, help="check: the file about to be edited")
+    p.add_argument("--paths", nargs="+", default=[], help="claim/release: repository-relative files")
+    p.add_argument("--request-id", default=None)
+    p.add_argument("--ttl", type=float, default=300.0)
+    p.add_argument("--token", default=None)
+    p.add_argument("--reason", default="released")
+    p.add_argument("--at", type=int, default=None, help="status: rewind to the claims active after this step")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_claims)
 
     p = sub.add_parser("export", help="write a *.graph.json (the viewer's input) from a store")
     p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))

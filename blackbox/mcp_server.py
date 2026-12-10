@@ -22,7 +22,8 @@ INSTRUCTIONS = (
     "Read with read_cypher (read-only, 100 rows max), blast_radius and similar_incidents. "
     "Write with record_inspection, record_test_run, hypothesize, lock_invariant and propose_edit; "
     "every write gets the next global seq. propose_edit is checked by a graph-backed guard "
-    "(STALE_BASE, INVARIANT_BREACH). Pass the head_seq you last read as base_seq."
+    "(STALE_BASE, INVARIANT_BREACH, CLAIM_HELD). Pass the head_seq you last read as base_seq. "
+    "Before editing a file, call check_edit (and claim_files for the files you will change)."
 )
 
 
@@ -84,6 +85,31 @@ def build_mcp(gw: Gateway, host: str = "127.0.0.1", port: int = 8000) -> FastMCP
     async def propose_edit(agent: str, symbol_id: str, new_source: str, rationale: str, base_seq: int) -> dict:
         """Propose replacing a symbol's source. The guard checks STALE_BASE and INVARIANT_BREACH before applying."""
         return await run(gw.propose_edit, agent, symbol_id, new_source, rationale, base_seq)
+
+    @mcp.tool()
+    async def check_edit(session: str, path: str) -> dict:
+        """Ask BEFORE editing a file: allow, advise, hold or insufficient (policy claims-policy/1). Returns the conflicting session, the path of up to two hops with its evidence, likely affected tests and the next action. Changes no file."""
+        return await run(gw.check_edit, session, path)
+
+    @mcp.tool()
+    async def claim_files(session: str, paths: list[str], request_id: str | None = None, ttl_seconds: float = 300.0) -> dict:
+        """Claim files exclusively for a session (all or nothing, leased, idempotent per request_id). Keep the tokens: release and renew need them."""
+        return await run(gw.claim_files, session, paths, request_id, ttl_seconds)
+
+    @mcp.tool()
+    async def release_claim(session: str, path: str, token: str, reason: str = "released") -> dict:
+        """Release a claim (reason: released, verified or handoff). A stale token never clears a newer claim."""
+        return await run(gw.release_claim, session, path, token, reason)
+
+    @mcp.tool()
+    async def renew_claim(session: str, path: str, token: str, ttl_seconds: float = 300.0) -> dict:
+        """Extend the lease of an active claim."""
+        return await run(gw.renew_claim, session, path, token, ttl_seconds)
+
+    @mcp.tool()
+    async def claims_status(at_seq: int | None = None) -> dict:
+        """Active claims now, or as they were after step at_seq. Also states what the gateway can and cannot enforce."""
+        return await run(gw.claims_status, at_seq)
 
     return mcp
 
