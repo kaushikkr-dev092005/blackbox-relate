@@ -10,7 +10,7 @@ A flight recorder and causal time machine for multi-agent coding runs: a graph-b
 
 ## Links
 - Source code (public, topics `relate` and `relate-neo4j-hackathon`): https://github.com/kaushikkr-dev092005/blackbox-relate
-- **Judge entry point** (Which Agent Erased the Fix?, no sign-in): https://kaushikkr-dev092005.github.io/blackbox-relate/viewer/incident.html
+- **Judge entry point** (Which Agent Erased the Fix?, no sign-in): https://kaushikkr-dev092005.github.io/blackbox-relate/incident.html
 - Live guard demo (Relate WASM in the browser, no install): https://kaushikkr-dev092005.github.io/blackbox-relate/
 - Live causal event graph (opens the committed Relate store itself): https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html
 - Demo video: the owner's own video is attached to the submission (none is generated or stored in this repository). A narration and shot list is in `docs/DEMO_SCRIPT.md`; no recording has been made from it (video pending).

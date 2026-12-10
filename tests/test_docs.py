@@ -73,6 +73,16 @@ def test_readme_states_the_things_a_judge_must_not_be_misled_about():
 def test_live_url_and_license_are_present():
     readme = (REPO / "README.md").read_text(encoding="utf-8")
     assert "https://kaushikkr-dev092005.github.io/blackbox-relate/" in readme
+    # the site is deployed at the root of GitHub Pages (scripts/build_site.py): there is no /viewer/ folder there
+    for url in ("https://kaushikkr-dev092005.github.io/blackbox-relate/incident.html", "https://kaushikkr-dev092005.github.io/blackbox-relate/impact.html", "https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html"):
+        assert url in readme, url
+    assert "github.io/blackbox-relate/viewer/" not in readme
+
+
+def test_the_submission_copy_points_judges_at_the_published_incident_page():
+    sub = (REPO / "docs" / "SUBMISSION.md").read_text(encoding="utf-8")
+    assert "- **Judge entry point** (Which Agent Erased the Fix?, no sign-in): https://kaushikkr-dev092005.github.io/blackbox-relate/incident.html\n" in sub
+    assert "github.io/blackbox-relate/viewer/" not in sub
     assert (REPO / "LICENSE").read_text(encoding="utf-8").startswith("MIT License")
 
 

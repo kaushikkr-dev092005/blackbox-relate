@@ -123,6 +123,7 @@ def test_the_report_is_written_locally_by_default_and_says_the_edit_is_not_valid
     text = out.read_text(encoding="utf-8")
     assert "5 of 42 tests fail" in text and "ada's edit #138" in text and "still missing" in text
     assert "could not be assessed" in text and "**failed**" in text and "test_negative_unit_price_is_rejected" in text
-    assert "incident.html?choice=original" in text and "| Apply both corrections | 0 of 42 |" in text
+    assert "Open the evidence: https://kaushikkr-dev092005.github.io/blackbox-relate/incident.html?choice=original " in text and "| Apply both corrections | 0 of 42 |" in text
+    assert "github.io/blackbox-relate/viewer/" not in text, "the published site has no /viewer/ folder"
     assert main(["bundle", "report", str(out), "--github-summary"]) == 0
     assert summary.exists() and "Incident review" in summary.read_text(encoding="utf-8")

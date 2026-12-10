@@ -44,7 +44,7 @@ def final_run(conn, run: str) -> dict | None:
     return {"seq": rows[0]["seq"], "tree": rows[0]["tree"], "tests": json.loads(rows[0]["tests"] or "{}")}
 
 
-def incident_report(store: Path = ROOT / "stores" / "trace.rl", base_url: str = "https://kaushikkr-dev092005.github.io/blackbox-relate/viewer") -> str:
+def incident_report(store: Path = ROOT / "stores" / "trace.rl", base_url: str = "https://kaushikkr-dev092005.github.io/blackbox-relate") -> str:
     conn = open_store(store, read_only=True)
     try:
         choices = {c["id"]: incident.summarise(conn, c) for c in incident.CHOICES}
