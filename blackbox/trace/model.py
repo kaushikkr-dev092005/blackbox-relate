@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 SCHEMA = "blackbox-trace/1"
 GENESIS = "0" * 64
 
-LABELS = ["Run", "Agent", "Event", "File", "FileVersion", "Test", "Loop"]
+LABELS = ["Run", "Agent", "Event", "File", "FileVersion", "Test", "Loop", "Assessment"]
 KINDS = ["message", "tool_call", "tool_result", "file_read", "file_write", "test_run", "commit", "error"]
 
 

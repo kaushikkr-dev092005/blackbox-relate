@@ -59,9 +59,19 @@ QUESTIONS = [
     {"id": "blast-radius", "title": "What is the blast radius of event N?",
      "about": "Every event that depends, directly or through any chain, on event N. Reachability by shortest path.",
      "cypher": BLAST_RADIUS, "params": {"run": "$run", "seq": 57}, "highlight": "seq"},
-    {"id": "stale-reads", "title": "Which reads were stale?",
-     "about": "An agent read a file version, another agent then replaced it, and the first agent later wrote the file from that old read.",
+    {"id": "stale-reads", "title": "Which reads were stale, and was anything lost?",
+     "about": "An agent read a file version, another agent then replaced it, and the first agent later wrote the file from that old read. "
+              "That is a fact about order. `effect` is the content check: `removed` or `partial` means the change did not survive in the "
+              "bytes written; `preserved` means the write kept it. `end_state` says whether it is back at the end.",
      "cypher": hazards.STALE_READS.strip("\n"), "params": {"run": "$run"}, "highlight": "read_seq,overwritten_at,write_seq"},
+    {"id": "clobbers", "title": "Which edit erased a colleague's change?",
+     "about": "Supported losses only: an outdated read whose write removed (or partly removed) another agent's change. A stale read "
+              "whose write kept the change is not listed. `affected` holds the lines concerned.",
+     "cypher": hazards.CLOBBERS.strip("\n"), "params": {"run": "$run"}, "highlight": "write_seq,lost_event"},
+    {"id": "assessments", "title": "Which edits could be assessed?",
+     "about": "Every file write that replaced an earlier version, with its read freshness, effect and end state. `unassessable` "
+              "means the evidence (the read, the declared base, or a snapshot) was missing or the text was ambiguous; it is not the same as clean.",
+     "cypher": hazards.ASSESSMENTS.strip("\n"), "params": {"run": "$run"}, "highlight": "write_seq"},
     {"id": "waste", "title": "How much work was wasted?",
      "about": "Events by agent and class: contributing (upstream of the final outcome), no_op, reverted, unused. Classes come from "
               "`blackbox waste`; tokens and cost are not recorded (the agents are scripted).",

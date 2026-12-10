@@ -82,7 +82,7 @@ def analyse(conn, run: str) -> dict:
     no_op = noop_writes | noop_tests
     no_op |= {s[:-2] + "_sum" for s in noop_tests if s.endswith("_t")}   # the agent's summary of a result that cannot have changed
     from blackbox.trace import hazards
-    lost_writes = {f"{run}:{s['overwritten_at']}" for s in hazards.find(conn, run)["stale_reads"]}   # one definition of "lost"
+    lost_writes = hazards.lost_events(hazards.find(conn, run), run)   # one definition of "lost"
     lost_steps = {r["step"] for r in rows("MATCH (e:Event {run: $run}) WHERE e.id IN $ids RETURN DISTINCT e.step AS step", {"run": run, "ids": sorted(lost_writes)})}
     reverted = (lost_steps | {r["step"] for r in rows(REVERTED_STEPS)}) - no_op
     out = []

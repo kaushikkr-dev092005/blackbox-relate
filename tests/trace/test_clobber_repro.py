@@ -32,5 +32,5 @@ def test_old_read_with_retained_change_is_not_reported_as_lost(tmp_path, capsys)
         clobbered = conn.execute("MATCH ()-[c:CLOBBERED]->() RETURN count(c) AS n").single()["n"]
     finally:
         conn.close()
-    assert "losing" not in text and "lost" not in text.replace("not lost", ""), text
+    assert "losing" not in text and "removed that change" not in text and "CLOBBERED [" not in text and "lost update" not in text, text
     assert clobbered == 0, "a CLOBBERED edge was written although the write kept `workers=4`"

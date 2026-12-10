@@ -96,8 +96,8 @@ def summarise(rows: list[dict]) -> dict:
 def candidates(conn, run: str, target: dict, ancestors: list[dict]) -> list[dict]:
     from blackbox.trace import hazards
     live = hazards.find(conn, run)   # evidence must not depend on whether `hazards` was run before
-    clobbering = {f"{run}:{s['write_seq']}" for s in live["stale_reads"]}
-    lost = {f"{run}:{s['overwritten_at']}" for s in live["stale_reads"]}
+    clobbering = hazards.clobbering_events(live, run)   # supported loss only: a stale read that kept the change accuses nobody
+    lost = hazards.lost_events(live, run)
     """File writes inside the target's ancestor cone, ranked by the evidence recorded for them."""
     out = []
     for a in ancestors:
@@ -113,7 +113,11 @@ def candidates(conn, run: str, target: dict, ancestors: list[dict]) -> list[dict
         data_flow = bool(direct and any(rule in ("dataflow", "result", "consumes", "version") for rule in direct["rules"]))
         evidence, score = [], 0.0
         if role["clobbers"]:
-            evidence.append("overwrote another agent's change (CLOBBERED): its content was lost"); score += 5
+            for c in (c for c in live["clobbered"] if f"{run}:{c['write_seq']}" == cand):
+                part = "removed" if c["effect"] == "removed" else "partly removed"
+                evidence.append(f"wrote from an outdated read (v{c['stale_version'].rsplit('@v', 1)[-1]}) and {part} {c['other_agent']}'s change "
+                                f"from #{c['overwritten_at']} (CLOBBERED); end state: {c['end_state']}")
+            score += 5
         if role["lost_to"]:
             evidence.append("was itself lost to a later clobbering write"); score += 2
         for m in introduced:

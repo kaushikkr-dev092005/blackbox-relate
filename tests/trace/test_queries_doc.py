@@ -16,12 +16,10 @@ def test_every_hazard_detector_in_the_cookbook_is_the_code_that_runs():
     for name in ("LOOPS", "HALLUCINATIONS"):
         code = norm(getattr(hazards, name))
         assert any(code in b or b in code for b in blocks), f"{name} in the cookbook differs from blackbox/trace/hazards.py"
-    # the stale-read query: the cookbook omits the `ORDER BY`/lag columns but must keep every condition
-    code = norm(hazards.STALE_READS)
-    for clause in ("ed.agent = r.agent AND w.agent <> r.agent AND old.path = out.path", "r.seq < w.seq AND w.seq < ed.seq",
-                   "EXISTS { (ed)-[:DERIVED_FROM*1..8]->(r) }"):
-        assert clause in code and clause in norm(DOC), clause
-
+    # the lost-update facts and materialised results: each statement is in the cookbook exactly as it runs
+    for name in ("VERSIONS", "WRITES", "DECLARED_READS", "STALE_READS", "CLOBBERS", "ASSESSMENTS"):
+        code = norm(getattr(hazards, name))
+        assert any(code in b for b in blocks), f"{name} in the cookbook differs from blackbox/trace/hazards.py"
 
 def test_cone_queries_in_the_cookbook_use_shortest_not_unbounded_paths():
     assert "SHORTEST 1 (t:Event {id: $id})-[:DERIVED_FROM]->+(a:Event)" in norm(DOC)

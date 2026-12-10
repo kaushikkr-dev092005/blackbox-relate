@@ -13,15 +13,21 @@ STORE = REPO / "stores" / "trace.rl"
 
 
 # ---------------------------------------------------------------- tiny hand-built graphs
+CONTENT = {}
+
+
 def build(conn, events, versions, edges, reads, writes, supersedes):
     """events: (seq, agent, kind, name); edges: (child_seq, parent_seq)."""
     for seq, agent, kind, name in events:
         conn.execute("CREATE (:Event {id: $id, run: 'r', seq: $s, agent: $a, kind: $k, name: $n, step: $n, payload: '', payload_hash: '', status: 'ok'})",
                      {"id": f"r:{seq}", "s": seq, "a": agent, "k": kind, "n": name})
+    conn.execute("CREATE (:Run {id: 'r', kind: 'recorded'})")
     for vid, path in versions:
-        conn.execute("CREATE (:FileVersion {id: $id, run: 'r', path: $p, content: ''})", {"id": vid, "p": path})
+        # content is real text: v0 'a', v1 (bob's change) 'b', v2 (the later write) per CONTENT below
+        conn.execute("CREATE (:FileVersion {id: $id, run: 'r', path: $p, version_no: $n, content: $c})",
+                     {"id": vid, "p": path, "n": int(vid.rsplit("@v", 1)[1]), "c": CONTENT.get(vid, "x\n")})
     for c, p in edges:
-        conn.execute("MATCH (a:Event {id: $a}), (b:Event {id: $b}) CREATE (a)-[:DERIVED_FROM {rule: 'x'}]->(b)", {"a": f"r:{c}", "b": f"r:{p}"})
+        conn.execute("MATCH (a:Event {id: $a}), (b:Event {id: $b}) CREATE (a)-[:DERIVED_FROM {rule: 'dataflow'}]->(b)", {"a": f"r:{c}", "b": f"r:{p}"})
     for seq, vid in reads:
         conn.execute("MATCH (e:Event {id: $e}), (v:FileVersion {id: $v}) CREATE (e)-[:READ]->(v)", {"e": f"r:{seq}", "v": vid})
     for seq, vid in writes:
@@ -30,9 +36,13 @@ def build(conn, events, versions, edges, reads, writes, supersedes):
         conn.execute("MATCH (a:FileVersion {id: $a}), (b:FileVersion {id: $b}) CREATE (a)-[:SUPERSEDES]->(b)", {"a": new, "b": old})
 
 
-def race_graph(fresh: bool):
-    """alice reads F@v0 (1), bob writes F@v1 (2), alice writes F (3) from her read. If `fresh`, alice re-reads F@v1 first."""
+def race_graph(fresh: bool, keeps_change: bool = False):
+    """alice reads F@v0 (1), bob writes F@v1 (2), alice writes F (3) from her read. If `fresh`, alice re-reads F@v1 first.
+
+    bob turns the line 'a' into 'b'. alice's result drops 'b' (a lost update) unless she re-read first or `keeps_change`."""
     conn = open_store(":memory:")
+    CONTENT.clear()
+    CONTENT.update({"F@v0": "a\n", "F@v1": "b\n", "F@v2": "b\nc\n" if (keeps_change or fresh) else "a\nc\n"})
     ev = [(1, "alice", "file_read", "F"), (2, "bob", "file_write", "F"), (3, "alice", "file_write", "F")]
     ver = [("F@v0", "F"), ("F@v1", "F"), ("F@v2", "F")]
     if fresh:
@@ -49,6 +59,13 @@ def test_stale_read_is_detected_on_the_minimal_race():
     s = f["stale_reads"][0]
     assert (s["read_seq"], s["overwritten_at"], s["write_seq"], s["reader"], s["other_agent"]) == (1, 2, 3, "alice", "bob")
     assert s["overwrote_it"] is True and s["severity"] == "high"
+    assert (s["effect"], s["end_state"]) == ("removed", "still missing") and len(f["clobbered"]) == 1
+
+
+def test_a_stale_read_that_kept_the_change_is_not_a_clobber():
+    f = hazards.find(race_graph(fresh=False, keeps_change=True), "r")
+    assert [(s["effect"], s["severity"]) for s in f["stale_reads"]] == [("preserved", "low")]
+    assert f["clobbered"] == [] and f["coverage"]["lost"] == 0 and f["coverage"]["stale_preserved"] == 1
 
 
 def test_no_stale_read_when_the_agent_re_reads_first():
@@ -124,9 +141,9 @@ def test_hazards_are_materialised_as_edges_and_are_idempotent(conn):
         conn.commit()
         conn.autocommit = True
     n = lambda q: conn.execute(q).single()["n"]  # noqa: E731
-    assert n("MATCH ()-[r:STALE_READ]->() RETURN count(r) AS n") == 1
-    assert n("MATCH ()-[r:CLOBBERED]->() RETURN count(r) AS n") == 1
-    assert n("MATCH (l:Loop) RETURN count(l) AS n") == 1 and n("MATCH (:Loop)-[r:REPEATS]->() RETURN count(r) AS n") == 6
+    assert n("MATCH (:Event {run: 'planted'})-[r:STALE_READ]->() RETURN count(r) AS n") == 1
+    assert n("MATCH (:Event {run: 'planted'})-[r:CLOBBERED]->() RETURN count(r) AS n") == 1
+    assert n("MATCH (l:Loop {run: 'planted'}) RETURN count(l) AS n") == 1 and n("MATCH (:Loop {run: 'planted'})-[r:REPEATS]->() RETURN count(r) AS n") == 6
 
 
 @needs_store
@@ -182,5 +199,5 @@ def test_renderers_produce_readable_text(conn):
     text = render.blame(blame.blame(conn, "planted", "commit"))
     assert "Root-cause CANDIDATES" in text and "Descendant cone" in text and "Note:" in text
     out = render.hazards(hazards.find(conn, "planted"))
-    assert "STALE_READ [high]" in out and "LOOP [high]" in out and "HALLUCINATED_API" in out
+    assert "CLOBBERED [high]" in out and "could NOT be assessed" in out and "LOOP [high]" in out and "HALLUCINATED_API" in out
     assert "none found" in render.hazards(hazards.find(conn, "control"))

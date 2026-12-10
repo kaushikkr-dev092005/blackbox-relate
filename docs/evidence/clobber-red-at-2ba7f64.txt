@@ -1,4 +1,4 @@
-﻿F                                                                        [100%]
+F                                                                        [100%]
 ================================== FAILURES ===================================
 _________ test_old_read_with_retained_change_is_not_reported_as_lost __________
 

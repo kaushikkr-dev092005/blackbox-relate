@@ -29,25 +29,73 @@ RETURN length(p) AS hops, [x IN nodes(p) | toString(x.seq) + ' ' + x.agent + ' '
        [r IN relationships(p) | r.rule] AS rules
 ```
 
-## Stale read and clobber (`hazards`)
+## Lost updates (`hazards`): three conclusions, not one
 
-Agent A read version `old` of file F; a different agent superseded it with `lost`; A later wrote F from a result that depends on that read. The write must be to the **same file**: an earlier, looser version of this query (any write downstream of the read) flagged a false positive on the clean control run, because an agent's plan consumes all of its reads.
+An older rule called a write `CLOBBERED` whenever it cited a read that another agent's write had since replaced. That is a fact about **order**. A write built on an old read can keep the other agent's change, and the old rule reported it as lost. `blackbox hazards` now answers three questions separately (the decision is `blackbox/trace/effects.py`, because it compares file *content*, which Cypher cannot diff):
+
+1. **Read freshness**: `current`, `outdated`, or `insufficient` evidence. Needs the observed read, the write's declared base and the head just before the write.
+2. **Effect at the write**: `preserved`, `removed`, `partial` or `indeterminate`. Each hunk the intervening version changed is checked against the resulting bytes. Repeated text, whitespace-only changes and missing snapshots abstain. Removal is a content fact; intent is not inferred.
+3. **State at the end**: `preserved`, `still missing`, `restored`, `partially restored` or `unknown`. A loss that a later edit restores stays visible.
+
+Only an `outdated` read with a `removed` or `partial` effect is `CLOBBERED`. The facts the decision needs, as Cypher:
 
 ```cypher
-MATCH (r:Event {run: $run, kind: 'file_read'})-[:READ]->(old:FileVersion)<-[:SUPERSEDES]-(lost:FileVersion)<-[:WROTE]-(w:Event)
-MATCH (ed:Event {run: $run, kind: 'file_write'})-[:WROTE]->(out:FileVersion)
-WHERE ed.agent = r.agent AND w.agent <> r.agent AND old.path = out.path
-  AND r.seq < w.seq AND w.seq < ed.seq
-  AND EXISTS { (ed)-[:DERIVED_FROM*1..8]->(r) }
-  AND (NOT EXISTS { (:Run {id: $run, scenario: 'blackbox-edits/1'}) } OR
-       (EXISTS { (ed)-[:READ]->(old) } AND EXISTS { (ed)-[:DERIVED_FROM {rule: 'dataflow'}]->(r) }))
-OPTIONAL MATCH (out)-[:SUPERSEDES]->(replaced:FileVersion)
-RETURN DISTINCT r.seq AS read_seq, r.agent AS reader, old.id AS stale_version, w.seq AS overwritten_at, w.agent AS other_agent,
-       lost.id AS lost_version, ed.seq AS write_seq, out.id AS clobbering_version, (replaced.id = lost.id) AS overwrote_it
+MATCH (v:FileVersion {run: $run})
+OPTIONAL MATCH (w:Event)-[:WROTE]->(v)
+RETURN v.id AS id, v.path AS path, v.version_no AS no, v.content AS content, w.seq AS writer_seq, w.agent AS writer
+ORDER BY path, no
 ```
 
-The bounded `*1..8` is safe here because it is inside an `EXISTS` and only tests that one path exists.
+```cypher
+MATCH (ed:Event {run: $run, kind: 'file_write'})-[:WROTE]->(out:FileVersion)
+OPTIONAL MATCH (ed)-[:READ]->(base:FileVersion)
+RETURN ed.seq AS seq, ed.agent AS agent, out.path AS path, out.version_no AS out_no, base.version_no AS base_no
+ORDER BY seq
+```
 
+The read a write was built on is its **declared input**: a `file_read` it is `DERIVED_FROM` by a `dataflow` edge, directly (imported traces) or through the read's `tool_result` (scripted runs). A git parent or a timestamp is never used.
+
+```cypher
+MATCH (ed:Event {run: $run, kind: 'file_write'})-[:WROTE]->(out:FileVersion)
+MATCH (ed)-[:DERIVED_FROM {rule: 'dataflow'}]->(x:Event)
+OPTIONAL MATCH (x)-[:DERIVED_FROM {rule: 'result'}]->(fr:Event {kind: 'file_read'})
+WITH ed, out, CASE WHEN x.kind = 'file_read' THEN x ELSE fr END AS r
+WHERE r IS NOT NULL AND r.agent = ed.agent AND r.seq < ed.seq
+MATCH (r)-[:READ]->(obs:FileVersion {path: out.path})
+RETURN ed.seq AS write_seq, r.seq AS read_seq, obs.version_no AS observed_no
+ORDER BY write_seq, read_seq
+```
+
+The result is materialised so the browser (which cannot run Python) can ask the same questions. Outdated reads, with what the content check concluded:
+
+```cypher
+MATCH (r:Event {run: $run, kind: 'file_read'})-[s:STALE_READ]->(w:Event {run: $run})
+MATCH (ed:Event {run: $run, kind: 'file_write', agent: r.agent})-[:ASSESSED]->(a:Assessment {freshness: 'outdated', read_seq: r.seq})
+WHERE a.write_seq = ed.seq AND s.write_seq = ed.seq
+RETURN r.seq AS read_seq, r.agent AS reader, s.stale_version AS stale_version, w.seq AS overwritten_at, w.agent AS other_agent,
+       s.lost_version AS lost_version, ed.seq AS write_seq, s.effect AS effect, s.end_state AS end_state, s.severity AS severity
+ORDER BY read_seq, overwritten_at
+```
+
+Supported losses only:
+
+```cypher
+MATCH (ed:Event {run: $run})-[c:CLOBBERED]->(w:Event {run: $run})
+RETURN ed.seq AS write_seq, ed.agent AS writer, w.seq AS lost_event, w.agent AS other_agent, c.effect AS effect, c.end_state AS end_state,
+       c.severity AS severity, c.lost_version AS lost_version, c.clobbering_version AS clobbering_version, c.affected AS affected
+ORDER BY write_seq, lost_event
+```
+
+What was assessed and why a write could not be (`unassessable` is not the same as clean):
+
+```cypher
+MATCH (ed:Event {run: $run})-[:ASSESSED]->(a:Assessment)
+RETURN ed.seq AS write_seq, ed.agent AS writer, a.path AS path, a.freshness AS freshness, a.effect AS effect, a.end_state AS end_state,
+       a.verdict AS verdict, a.reasons AS reasons
+ORDER BY write_seq
+```
+
+Stores recorded before `assess/2` hold `CLOBBERED` edges from the old rule and have no `Assessment` nodes (`Run.assessment_algo` is unset). The viewer says so; `python scripts/migrate_derived.py` rebuilds only derived data and re-verifies every pinned hash.
 ## Doom loop
 
 ```cypher
@@ -70,7 +118,7 @@ RETURN missing, first_error, errors, collect(DISTINCT w.agent) AS agents, collec
 
 ## Materialised findings
 
-`blackbox hazards RUN` writes `(:Event)-[:STALE_READ {severity, ...}]->(:Event)`, `(:Event)-[:CLOBBERED {...}]->(:Event)` and `(:Loop)-[:REPEATS]->(:Event)`; running it twice leaves one of each.
+`blackbox hazards RUN` writes `(:Event)-[:ASSESSED]->(:Assessment)`, `(:Event)-[:STALE_READ {effect, end_state, severity, ...}]->(:Event)`, `(:Event)-[:CLOBBERED {effect, end_state, affected, ...}]->(:Event)` and `(:Loop)-[:REPEATS]->(:Event)`; running it twice leaves one of each. Only derived data is replaced; events, versions and the hash chain are untouched.
 
 ```cypher
 MATCH (reader:Event)-[s:STALE_READ]->(overwriter:Event) RETURN reader.seq, overwriter.seq, s.severity, s.lost_version
