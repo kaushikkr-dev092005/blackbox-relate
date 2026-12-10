@@ -16,7 +16,7 @@ source of truth than the code agrees (a hand-computed number, an independent ora
 | §6 Evaluation 2, coordination | `blackbox/evals/coordination.py`, `evals/coordination/` | `tests/evals/test_retrieval_coordination.py` | yes (smoke and a full run on Flask, Requests, Relate, got) | yes | 0 future commits in the model, raw CSV rows recompute the table. **Breakage not measured** |
 | §6 Evaluation 3, retrieval | `blackbox/evals/retrieval.py`, `evals/retrieval/` | same | yes (smoke and a full HTTPX run, 413 functions) | yes | contamination detected by a test; metrics hand-computed on a two-function project; first run published unchanged |
 | §7 Portable bundle, verification, reviewer report | `blackbox/bundle.py`, `review.py` | `tests/test_bundle_review.py` (13) | yes | `bundle incident/verify/report` | seven tamper attacks fail; a consistent rewrite is caught by the store check; the source store is byte-identical after a replay; an unrelated passing test or another commit's result never validates an edit |
-| §7 Walkthrough video | `docs/DEMO_SCRIPT.md` | `tests/test_release_claims.py` (script numbers) | script written | a captioned screen recording was produced from the built site for the owner to review (kept outside the repository) | **the owner's own video is the one attached**; this is not a claim about it |
+| §7 Walkthrough video | `docs/DEMO_SCRIPT.md` | `tests/test_release_claims.py` (script numbers) | script written | a captioned 82-second video was produced from screenshots of the built site for the owner to review (kept outside the repository) | **the owner's own video is the one attached**; this is not a claim about it |
 
 ## Open items (all external or deliberately left)
 
