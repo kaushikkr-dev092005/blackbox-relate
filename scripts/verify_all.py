@@ -36,6 +36,13 @@ def stages(py: str, cwd: Path, full: bool) -> None:
     run("verify the guard recording (12 checks)", [py, "-m", "blackbox", "verify", "--store", "stores/demo-flight.rl"], cwd)
     run("verify the causal trace store: hash chain of every run, pinned head hashes", [py, "-m", "blackbox", "verify", "--store", "stores/trace.rl",
                                                                                      "--pin", "stores/trace.pins.json"], cwd)
+    run("the capture fixture bundle verifies (hashes, snapshots)", [py, "-m", "blackbox", "capture", "verify", "examples/capture/fixture-bundle"], cwd)
+    with tempfile.TemporaryDirectory(prefix="bbx-gate-") as tmp:
+        run("the incident bundle builds and verifies in a clean folder", [py, "-m", "blackbox", "bundle", "incident", str(Path(tmp) / "bundle")], cwd)
+        run("... and verify says it is intact", [py, "-m", "blackbox", "bundle", "verify", str(Path(tmp) / "bundle")], cwd)
+        run("evaluation 1, lost-change attribution (offline)", [py, "-m", "blackbox", "eval", "attribution", "--out", str(Path(tmp) / "attr")], cwd)
+        run("evaluation 2, pre-edit coordination (smoke tier)", [py, "-m", "blackbox", "eval", "coordination", "--smoke", "--out", str(Path(tmp) / "coord")], cwd)
+        run("evaluation 3, affected-test retrieval (smoke tier)", [py, "-m", "blackbox", "eval", "retrieval", "--smoke", "--out", str(Path(tmp) / "retr")], cwd)
     run("test suite", [py, "-m", "pytest", "-q"], cwd)
     if full:
         run("run the three-agent guard demo from scratch", [py, "-m", "blackbox", "demo"], cwd)

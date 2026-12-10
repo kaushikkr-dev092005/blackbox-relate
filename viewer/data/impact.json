@@ -393,7 +393,8 @@
      "reasons": [
       "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.book.Book.balance)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 2 hop(s) away (ledger.book.Book.balance)"
      ]
     },
     {
@@ -402,7 +403,8 @@
      "reasons": [
       "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.book.Book.balance)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 2 hop(s) away (ledger.book.Book.balance)"
      ]
     },
     {
@@ -428,7 +430,8 @@
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.discount_total)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.net)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 2 hop(s) away (ledger.invoice.Invoice.total)"
      ]
     },
     {
@@ -443,7 +446,8 @@
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.discount_total)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.net)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 2 hop(s) away (ledger.invoice.Invoice.total)"
      ]
     },
     {
@@ -454,7 +458,8 @@
       "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)"
      ]
     },
     {
@@ -465,7 +470,8 @@
       "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)"
      ]
     },
     {
@@ -481,7 +487,8 @@
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.discount_total)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.net)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)"
      ]
     },
     {
@@ -527,7 +534,8 @@
      "reasons": [
       "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)"
      ]
     },
     {
@@ -841,7 +849,8 @@
       "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.tax_due)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 3 hop(s) away (ledger.invoice.Invoice.total)"
      ]
     },
     {
@@ -851,7 +860,8 @@
       "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.tax_due)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 3 hop(s) away (ledger.invoice.Invoice.total)"
      ]
     },
     {
@@ -860,7 +870,8 @@
      "reasons": [
       "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.tax_due)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 2 hop(s) away (ledger.invoice.Invoice.tax_due)"
      ]
     },
     {
@@ -1130,7 +1141,9 @@
       "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.net)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "static reference: test code names the changed symbol"
      ]
     },
     {
@@ -1138,7 +1151,9 @@
      "score": 1.0,
      "reasons": [
       "measured coverage: executes a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "static reference: test code names the changed symbol"
      ]
     },
     {
@@ -1146,7 +1161,9 @@
      "score": 1.0,
      "reasons": [
       "measured coverage: executes a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "static reference: test code names the changed symbol"
      ]
     },
     {
@@ -1157,7 +1174,9 @@
       "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.discount_total)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.net)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "static reference: test code names the changed symbol"
      ]
     },
     {
@@ -1196,7 +1215,9 @@
      "test": "tests/test_lineitem.py::test_lineitem_amount_method",
      "score": 1.0,
      "reasons": [
-      "measured coverage: executes the changed symbol"
+      "measured coverage: executes the changed symbol",
+      "static reference (method name unique in the project; receiver type not inferred): test code names the changed symbol",
+      "static reference: test code names the changed symbol"
      ]
     },
     {
@@ -1250,7 +1271,8 @@
       "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.discount_total)",
       "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.net)",
       "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
-      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)"
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "static reference (method name unique in the project; receiver type not inferred): test code names a caller 3 hop(s) away (ledger.invoice.Invoice.total)"
      ]
     }
    ],

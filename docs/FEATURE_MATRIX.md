@@ -1,0 +1,26 @@
+# What is implemented, executed and verified
+
+Three different claims, kept apart. **Implemented**: the code exists. **Executed**: it ran through its product interface (CLI, MCP tool, browser page) at least once. **Independently verified**: a test with a different
+source of truth than the code agrees (a hand-computed number, an independent oracle, a separate process, a real browser). A feature is complete only when its acceptance test ran through the product interface.
+
+| Feature | Files | Tests | Implemented | Executed | Independently verified |
+|---|---|---|---|---|---|
+| §1 Three-part lost-update verdict (freshness, effect at the write, end state) | `blackbox/trace/effects.py`, `hazards.py`, `render.py`, `blame.py`, `waste.py`, `scripts/migrate_derived.py` | `tests/trace/test_clobber_repro.py` (red at `2ba7f64`, evidence in `docs/evidence/`), `test_clobber_matrix.py` (all matrix cases, two materialisations), `test_clobber_oldstore.py` (store from the baseline commit, migration on a copy), `test_phase2.py` | yes | `hazards`, `blame`, `waste`, `verify --pin` via CLI | the planted loss at #39/#57/#138 is still found; pins match after migration; labels cross-checked by an independent pytest oracle (evaluation 1) |
+| §2 Incident view: four choices, deep links, controls | `viewer/incident.{html,js,css}`, `trace-open.js`, `blackbox/trace/incident.py`, `reproduce.py`, `fullrerun.py`, `diff.py` (accounting fix) | `tests/trace/test_incident.py` (16), `viewer/test/incident.test.mjs` (16 browser checks, source and built-site layouts) | yes | `python -m blackbox reproduce original/ada/cy/both [--full]`; page in headless Chrome at 1280 and 390 px | 5/4/1/0 failures and 150/18/78/83 counts asserted against the store with the Python driver; incremental equals from-scratch on keys, hashes, edges, files, tests; understated steps fail (leak or divergence) |
+| §3 Instrumented capture, sanitised bundles | `blackbox/capture.py`, `capture_bundle.py`, `gateway_capture.py`, `examples/capture/` | `tests/test_capture.py` (14) | yes | `capture reconstruct/verify`, gateway `read_file/edit_file` | second-process reconstruction, import twice, interrupted import, bypass as `unknown`, secrets removed |
+| §3 **A real two-session capture** | | | no | **no** | **BLOCKED: no live Kiro CLI / Claude Code / Codex session was run (spends the owner's model credits).** The fixture is scripted and labelled so |
+| §4 Claims, `check_edit`, durable decisions, rewind, enforcement | `blackbox/claims.py`, `gateway_claims.py`, `timeline.py`, `mcp_server.py` | `tests/test_claims.py` (26) | yes | CLI `claims`, MCP tools, `timeline --until` | concurrent grant race plus the database constraint, expiry, retry, stale token, rollback, hold leaves the tree byte-identical, explanation paths re-walked |
+| §4 Coordinated vs uncoordinated **real-agent** trials | | | no | **no** | **BLOCKED** (same reason) |
+| §5 Impact analysis, improved resolution, history index | `blackbox/impact.py`, `history.py`, `astgraph.py`, `gateway_capture.py`, `viewer/impact.{html,js}` | `tests/test_impact.py` (19), `viewer/test/incident.test.mjs` (impact page) | yes | CLI `impact`, MCP `impact`, browser | hand-checked callers, tests, inherited fallback, history-only pair; incremental index equals a clean rebuild after duplicate, rollback, rename, delete and branch change |
+| §6 Evaluation 1, attribution | `blackbox/evals/attribution.py`, `evals/attribution/` | `tests/evals/test_attribution.py` | yes | `eval attribution` | frozen labels, independent oracle (23/23), metrics checked on a hand-computed example |
+| §6 Evaluation 2, coordination | `blackbox/evals/coordination.py`, `evals/coordination/` | `tests/evals/test_retrieval_coordination.py` | yes (smoke and a full run on Flask, Requests, Relate, got) | yes | 0 future commits in the model, raw CSV rows recompute the table. **Breakage not measured** |
+| §6 Evaluation 3, retrieval | `blackbox/evals/retrieval.py`, `evals/retrieval/` | same | yes (smoke and a full HTTPX run, 413 functions) | yes | contamination detected by a test; metrics hand-computed on a two-function project; first run published unchanged |
+| §7 Portable bundle, verification, reviewer report | `blackbox/bundle.py`, `review.py` | `tests/test_bundle_review.py` (13) | yes | `bundle incident/verify/report` | seven tamper attacks fail; a consistent rewrite is caught by the store check; the source store is byte-identical after a replay; an unrelated passing test or another commit's result never validates an edit |
+| §7 Walkthrough video | | | **not made, by instruction**: the owner has their own video | | |
+
+## Open items (all external or deliberately left)
+
+1. Record two real sessions through one supported tool and publish the sanitised bundle (`docs/CAPTURE.md`). Until then the attribution group "real captures" is empty and the claims trials are not run.
+2. Breakage in the coordination evaluation (branch-alone, combined and base test runs in disposable checkouts) was not attempted.
+3. The static retrieval predictor returns nothing for 265 of 413 HTTPX functions and is not the best retriever there; the table says so.
+4. Posting, publishing and uploading anything is left to the owner.

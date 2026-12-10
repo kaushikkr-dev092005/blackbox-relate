@@ -45,6 +45,8 @@ REPRODUCE  both  (Apply both corrections)
 | Preserved change (`config-kept`) | outdated | preserved | preserved | stale read preserved |
 | Evidence withheld (`config-withheld`) | insufficient | not assessed | unknown | unassessable |
 
+**More evidence, each with its limits stated:** [instrumented capture](docs/CAPTURE.md) (a labelled fixture bundle; a real session is not recorded yet), [pre-edit coordination](docs/COORDINATION.md) (`check_edit`, claims, policy `claims-policy/1`), [impact of a change](docs/IMPACT.md) ([browser view](https://kaushikkr-dev092005.github.io/blackbox-relate/viewer/impact.html)), [three evaluations with raw results](docs/EVALUATIONS.md), and [what is implemented, executed and verified](docs/FEATURE_MATRIX.md). `python -m blackbox bundle incident` writes a portable evidence bundle and `bundle verify` checks it.
+
 **Start with the overwrite.** Open the trace at event 57. Ben has just written a fix. Ada's edit at 138 uses her earlier read and discards it. Open the fork comparison to see which test passes when she refreshes that read. [Inspect event 57](https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html#mode=hazards&sel=57) · [Compare the replay](https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html#mode=compare&run=fix-race-replay)
 
 [Explore the judge walkthrough](#judge-walkthrough) · [Open the guard demo](https://kaushikkr-dev092005.github.io/blackbox-relate/) · [Investigate your own trace](#investigate-your-own-trace)
