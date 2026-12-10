@@ -27,6 +27,8 @@ jobs:
           - { os: windows-latest, python: "3.12" }
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # full history: the milestone stage compares the store's pins with the baseline commit (evals/milestone/check_store.py)
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}

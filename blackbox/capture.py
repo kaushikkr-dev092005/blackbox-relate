@@ -126,7 +126,7 @@ class CaptureWorkspace:
             try:
                 p = self._resolve(path)
                 if self.writable is not None and not path.startswith(self.writable):
-                    raise CaptureError(f"{path} is not writable in this run (writable: {", ".join(self.writable)})")
+                    raise CaptureError(f"{path} is not writable in this run (writable: {', '.join(self.writable)})")
                 before_text = p.read_text(encoding="utf-8") if p.exists() else ""      # a file that does not exist yet starts as empty text
                 head = self._observe(session, path, before_text)
                 if base_token is not None:
