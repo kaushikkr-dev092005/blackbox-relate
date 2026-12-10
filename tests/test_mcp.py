@@ -25,7 +25,7 @@ def test_http_gateway_requires_the_bearer_token_and_serves_tools(gw):
                     bad = await s.call_tool("read_cypher", {"statement": "CREATE (:X {id: 'x'})"})
                     return names, json.loads(res.content[0].text), bad.isError
         names, out, bad_is_error = asyncio.run(go())
-        assert {"read_cypher", "propose_edit", "lock_invariant", "record_test_run", "blast_radius"} <= names
+        assert {"read_cypher", "propose_edit", "lock_invariant", "record_test_run", "blast_radius", "check_edit", "claim_files", "release_claim", "renew_claim", "claims_status"} <= names
         assert out["rows"] == [{"c": 48}] and bad_is_error
     finally:
         server.stop()

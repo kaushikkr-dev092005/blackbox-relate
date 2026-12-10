@@ -211,16 +211,20 @@ def test_historical_co_change_is_probabilistic_and_needs_support(cg, tmp_path):
             (repo / f).write_text(msg + f, encoding="utf-8")
         subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True, capture_output=True)
         subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", msg], check=True, capture_output=True)
+    cg.claim_files("alice", [CURRENCY])
+    # a file with no static relation to currency.py within two hops, so only history could couple it
+    weak_file = next(f for f in sorted(cg.coupling().files) if f not in (CURRENCY, DATES) and f.endswith(".py") and cg.check_edit("probe", f)["decision"] == "allow")
+    cg.end_session("alice")
     subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True, capture_output=True)
     commit([CURRENCY, DATES], "one")
     commit([CURRENCY, DATES], "two")
-    commit([CURRENCY, "ledger/tax.py"], "three")           # a single co-change: weak
+    commit([CURRENCY, weak_file], "three")           # a single co-change: weak
     cg.set_cochange(claims.cochange_from_git(repo), None)
     cg.claim_files("alice", [CURRENCY])
     strong = cg.check_edit("bob", DATES)
     assert (strong["decision"], strong["coupling"]) == ("advise", "probabilistic")
     assert "changed together in 2 commits" in strong["conflicts"][0]["edges"][0]["evidence"]
-    weak = cg.check_edit("bob", "ledger/tax.py")            # support 1: below the threshold, so a missed (or absent) coupling
+    weak = cg.check_edit("bob", weak_file)            # support 1: below the threshold, so a missed (or absent) coupling
     assert weak["decision"] == "allow"
 
 

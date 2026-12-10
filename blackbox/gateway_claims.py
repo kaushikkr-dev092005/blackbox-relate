@@ -97,7 +97,7 @@ class ClaimsMixin:
 
             def work(conn):
                 r = claims.grant(conn, session, paths, request_id, ttl, seq, now, fail_after=_fail_after)
-                if r.get("retry"):
+                if r.get("retry") or r.get("error"):          # a retry (or a refused request id) is answered from the stored record: no new step
                     return None, r
                 sid = self._step(conn, seq, session, "claim", "granted" if r["granted"] else "held",
                                  f"claim {', '.join(paths)}: {'granted' if r['granted'] else 'held by ' + ', '.join(sorted({h['session'] for h in r['held_by']}))}",
