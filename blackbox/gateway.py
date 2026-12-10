@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from blackbox import claims, edits, queries
+from blackbox.gateway_capture import CaptureMixin
 from blackbox.gateway_claims import ClaimsMixin
 from blackbox.embedding import embed
 from blackbox.schema import EMBED_DIM, SCHEMA_DOC, ensure_schema, ensure_vector_indexes
@@ -70,7 +71,7 @@ def _now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="milliseconds")
 
 
-class Gateway(ClaimsMixin):
+class Gateway(ClaimsMixin, CaptureMixin):
     def __init__(self, store_path: str | Path, target_dir: str | Path, run_id: str = "run-1"):
         self.store_path = str(store_path)
         self.target = Path(target_dir).resolve()

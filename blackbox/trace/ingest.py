@@ -19,8 +19,14 @@ RETURN w.seq AS edit, w.agent AS agent, out.path AS file, r.seq AS read_seq,
 ORDER BY edit"""
 
 
-def import_trace(source: Path, run: str, store) -> dict:
+def import_trace(source: Path, run: str, store, idempotent: bool = False) -> dict:
+    """Import an ordered edit log as run `run`. With `idempotent`, importing the same log again is a no-op (the run's chain head is
+    compared), so a retry after an interruption never duplicates events; a DIFFERENT log under the same run id is still refused."""
     doc = json.loads(source.read_text(encoding="utf-8-sig"))
+    return import_document(doc, run, store, idempotent)
+
+
+def import_document(doc, run: str, store, idempotent: bool = False) -> dict:
     if not isinstance(doc, dict) or doc.get("format") != "blackbox-edits/1":
         raise ValueError("expected format blackbox-edits/1")
     files, events = doc.get("initial_files"), doc.get("events")
@@ -34,7 +40,19 @@ def import_trace(source: Path, run: str, store) -> dict:
             _append(engine, seq, event)
         except ValueError as exc:
             raise ValueError(f"event {seq}: {exc}") from exc
-    return persist(engine, run, store, kind="imported", description="Ordered file reads and writes")
+    if idempotent:
+        from blackbox.store import open_store
+        from blackbox.trace.recorder import event_rows
+        _, head = event_rows(run, engine)
+        conn = open_store(store)
+        try:
+            row = conn.execute("MATCH (r:Run {id: $r}) RETURN r.head_hash AS head, r.events AS n", {"r": run}).fetchone()
+        finally:
+            conn.close()
+        if row is not None and row["head"] == head:
+            return {"run": run, "events": row["n"], "head_hash": head, "imported": False}
+    summary = persist(engine, run, store, kind="imported", description="Ordered file reads and writes")
+    return {**summary, "imported": True}
 
 
 def _append(engine, seq, event):

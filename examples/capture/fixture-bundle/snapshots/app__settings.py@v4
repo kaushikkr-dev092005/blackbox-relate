@@ -1,0 +1,4 @@
+WORKERS = 2
+LOG_LEVEL = "debug"
+TIMEOUT = 60
+# edited by hand, password = <redacted:secret>

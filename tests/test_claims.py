@@ -317,3 +317,17 @@ def test_claims_cli_exit_codes(tmp_path, seeded, capsys):
     capsys.readouterr()
     assert main(["claims", "status", *base]) == 0
     assert json.loads(capsys.readouterr().out)["claims"] == []
+
+
+def test_the_capture_tools_through_the_gateway_carry_tokens_and_obey_claims(cg, tmp_path):
+    cg.capture_log = tmp_path / "cap.jsonl"
+    r = cg.read_file("alice", MONEY)
+    cg.claim_files("bob", [MONEY])
+    before = tree_digest(cg.tree)
+    with pytest.raises(ToolError, match="CLAIM_HELD"):
+        cg.edit_file("alice", MONEY, r["content"] + "# x\n", r["token"])
+    assert tree_digest(cg.tree) == before, "a refused edit must write nothing"
+    out = cg.edit_file("bob", MONEY, r["content"] + "# mine\n", r["token"])
+    assert out["version"] == 1 and out["head_before"]["version"] == 0
+    with pytest.raises(ToolError, match="matches no version"):
+        cg.edit_file("bob", MONEY, "x\n", "ledger/money.py@v0:000000000000")

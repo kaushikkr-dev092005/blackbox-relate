@@ -1,0 +1,3 @@
+WORKERS = 2
+LOG_LEVEL = "info"
+TIMEOUT = 30

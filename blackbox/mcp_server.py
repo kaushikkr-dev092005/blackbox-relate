@@ -87,6 +87,16 @@ def build_mcp(gw: Gateway, host: str = "127.0.0.1", port: int = 8000) -> FastMCP
         return await run(gw.propose_edit, agent, symbol_id, new_source, rationale, base_seq)
 
     @mcp.tool()
+    async def read_file(session: str, path: str) -> dict:
+        """Read a file and get its version token. Cite that token as base_token in edit_file: it is how the base of your edit is verified."""
+        return await run(gw.read_file, session, path)
+
+    @mcp.tool()
+    async def edit_file(session: str, path: str, content: str, base_token: str | None = None, intent: str = "") -> dict:
+        """Replace a whole file. base_token is the token read_file gave you. Refused if another session holds a live claim on the path."""
+        return await run(gw.edit_file, session, path, content, base_token, intent)
+
+    @mcp.tool()
     async def check_edit(session: str, path: str) -> dict:
         """Ask BEFORE editing a file: allow, advise, hold or insufficient (policy claims-policy/1). Returns the conflicting session, the path of up to two hops with its evidence, likely affected tests and the next action. Changes no file."""
         return await run(gw.check_edit, session, path)

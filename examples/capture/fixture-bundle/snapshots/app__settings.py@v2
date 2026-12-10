@@ -1,0 +1,3 @@
+WORKERS = 2
+LOG_LEVEL = "debug"
+TIMEOUT = 30

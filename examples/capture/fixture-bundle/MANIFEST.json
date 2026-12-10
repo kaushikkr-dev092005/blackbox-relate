@@ -1,0 +1,56 @@
+{
+ "boundaries": "every read and edit went through the instrumented tool; the one hand edit of settings.py bypassed it on purpose",
+ "capture_format": "blackbox-capture/1",
+ "files": {
+  "capture.jsonl": "dffcc229ac7d59b1b88ad82d8e44e78893a4d5398b595b3ddfb016aae71844a6",
+  "snapshots/app__limits.py@v0": "a871623051f04305710286ba1581b91c861c5d742ee7805feb83f7251bd9cca0",
+  "snapshots/app__limits.py@v1": "f45540048ceb0c61abf38327092d2d49d704c767d7ed8b43748c19f5bbe42932",
+  "snapshots/app__limits.py@v2": "71b7e4991157421b9fa63ef22f80d8bf2ad1eeaccc03224dfd6a865367fc3b57",
+  "snapshots/app__settings.py@v0": "9e276533240524700b6b8822353345cd6aef26889ba548f7e081f73577c09e3b",
+  "snapshots/app__settings.py@v1": "95b6b49e8f447f8061e6b7ddbd721ac7135ff8e1ca713605895767295fd0e4d6",
+  "snapshots/app__settings.py@v2": "96168c76af46117ae99165c8496520176635b99b2a02593cb941b451b905d797",
+  "snapshots/app__settings.py@v3": "46cef2abe4cc7e984401894c3737bed9e31f85692d63e02bec086b94050f7285",
+  "snapshots/app__settings.py@v4": "4d3615ea56547f75fc6007c3e5b1c18ba5cbee1bfe7470dd746af01590ae35f2"
+ },
+ "format": "blackbox-capture-bundle/1",
+ "kind": "scripted-fixture",
+ "license": "MIT (examples/capture/LICENSE)",
+ "prompts": {
+  "alice": "Set the log level to debug in app/settings.py and raise MAX_UPLOAD in app/limits.py to 20. (scripted; no model)",
+  "bob": "Raise WORKERS to 4 in app/settings.py and MAX_ITEMS to 200 in app/limits.py. (scripted; no model)"
+ },
+ "reconstruct": "python -m blackbox capture reconstruct <this folder> --store runs/capture.rl",
+ "sanitised": true,
+ "scheduling": "controlled: four barriers, each step waits for the previous one; both sessions read before either writes",
+ "snapshots": {
+  "app__limits.py@v0": "a871623051f04305710286ba1581b91c861c5d742ee7805feb83f7251bd9cca0",
+  "app__limits.py@v1": "f45540048ceb0c61abf38327092d2d49d704c767d7ed8b43748c19f5bbe42932",
+  "app__limits.py@v2": "71b7e4991157421b9fa63ef22f80d8bf2ad1eeaccc03224dfd6a865367fc3b57",
+  "app__settings.py@v0": "9e276533240524700b6b8822353345cd6aef26889ba548f7e081f73577c09e3b",
+  "app__settings.py@v1": "95b6b49e8f447f8061e6b7ddbd721ac7135ff8e1ca713605895767295fd0e4d6",
+  "app__settings.py@v2": "96168c76af46117ae99165c8496520176635b99b2a02593cb941b451b905d797",
+  "app__settings.py@v3": "46cef2abe4cc7e984401894c3737bed9e31f85692d63e02bec086b94050f7285",
+  "app__settings.py@v4": "4d3615ea56547f75fc6007c3e5b1c18ba5cbee1bfe7470dd746af01590ae35f2"
+ },
+ "tests": [
+  {
+   "i": 15,
+   "results": {
+    "tests/test_limits.py::test_items_limit_raised": "pass",
+    "tests/test_limits.py::test_upload_limit_raised": "pass",
+    "tests/test_settings.py::test_log_level_is_debug": "pass",
+    "tests/test_settings.py::test_workers_were_raised": "fail"
+   },
+   "revision": "fixture",
+   "tree_sha256": "6305063bc80f8cfc313ad3cac709262b4b4c6687127210ea7c489f41eddc20f4"
+  }
+ ],
+ "tool": {
+  "name": "scripted sessions (no model)",
+  "version": "fixture/1"
+ },
+ "unobserved": [
+  "the hand edit of app/settings.py (seen only as a changed hash, writer unknown)",
+  "any model reasoning (there is no model)"
+ ]
+}

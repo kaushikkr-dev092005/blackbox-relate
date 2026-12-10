@@ -249,6 +249,38 @@ def cmd_claims(args) -> int:
         gw.close()
 
 
+def cmd_capture(args) -> int:
+    from blackbox import capture, capture_bundle
+    from blackbox.store import StoreLocked
+
+    try:
+        if args.action == "verify":
+            problems = capture_bundle.verify_files(Path(args.bundle))
+            print("bundle intact" if not problems else "BUNDLE DOES NOT VERIFY:\n  " + "\n  ".join(problems))
+            return 0 if not problems else 1
+        if args.action == "reconstruct":
+            r = capture_bundle.reconstruct(Path(args.bundle), Path(args.store), args.run)
+            if args.json:
+                print(json.dumps(r, indent=2))
+                return 3 if r["clobbered"] else 0
+            m = json.loads((Path(args.bundle) / "MANIFEST.json").read_text(encoding="utf-8"))
+            print(f"RECONSTRUCT  {args.bundle}  ({m['kind']}; {m['tool'].get('name')} {m['tool'].get('version')})")
+            print(f"  {r['events']} events {'imported' if r['imported'] else 'already in the store (no duplicates)'}; chain head {r['head_hash'][:16]}...")
+            for a in r["assessments"]:
+                why = f" ({'; '.join(a['reasons'])})" if a["reasons"] else ""
+                print(f"  edit #{a['write_seq']} {a['writer']} on {a['path']}: read {a['freshness']}, effect {a['effect'] or '-'}, end state {a['end_state'] or '-'} => {a['verdict']}{why}")
+            c = r["coverage"]
+            print(f"  assessed {c['assessed']} of {c['writes']} edits; {c['unassessable']} could not be assessed (not the same as clean)")
+            return 3 if r["clobbered"] else 0
+    except (ValueError, OSError, capture.CaptureError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except StoreLocked as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 5
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="blackbox", description="Blackbox.relate")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -294,6 +326,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--at", type=int, default=None, help="status: rewind to the claims active after this step")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_claims)
+
+    p = sub.add_parser("capture", help="verify or reconstruct a capture bundle (no model, no key, no network)")
+    p.add_argument("action", choices=["verify", "reconstruct"])
+    p.add_argument("bundle")
+    p.add_argument("--store", default=str(REPO_ROOT / "runs" / "capture.rl"))
+    p.add_argument("--run", default="capture")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_capture)
 
     p = sub.add_parser("export", help="write a *.graph.json (the viewer's input) from a store")
     p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))
