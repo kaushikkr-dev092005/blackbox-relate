@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 from blackbox import relatecli  # noqa: E402
 from blackbox.export import FORMAT, checksum, counts, read_graph  # noqa: E402
 from blackbox.store import open_store  # noqa: E402
+from blackbox import impact  # noqa: E402
 from blackbox.trace import fullrerun, incident, questions  # noqa: E402
 
 STORE = ROOT / "stores" / "trace.rl"
@@ -90,14 +91,35 @@ def incident_data(out: Path) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+IMPACT_QUERIES = ["ledger.money.round_money", "ledger.tax.tax_amount", "ledger/lineitem.py", "ledger.report.revenue_summary"]
+
+
+def impact_data(out: Path) -> str:
+    """Impact answers for a few symbols of the demo target, with measured coverage from the guard recording. Static, so labelled precomputed."""
+    conn = open_store(ROOT / "stores" / "demo-flight.rl", read_only=True)
+    try:
+        index = impact.Index(ROOT / "demo-target", "ledger", conn)
+        results = []
+        for q in IMPACT_QUERIES:
+            r = index.impact(q)
+            r["command"] = f"python -m blackbox impact {q} --store stores/demo-flight.rl"
+            results.append(r)
+    finally:
+        conn.close()
+    text = json.dumps({"target": "demo-target", "coverage": "stores/demo-flight.rl", "results": results}, indent=1, ensure_ascii=False) + "\n"
+    (out / "impact.json").write_text(text, encoding="utf-8", newline="\n")
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     hashes = native(OUT)
     info = plain(OUT)
     qhash = ask(OUT)
     ihash = incident_data(OUT)
+    xhash = impact_data(OUT)
     manifest = {"source": "stores/trace.rl", "source_sha256": hashlib.sha256(STORE.read_bytes()).hexdigest(), "native_sha256": hashes,
-                "plain": info, "questions_sha256": qhash, "incident_sha256": ihash, "relate_wasm": "1.5.0"}
+                "plain": info, "questions_sha256": qhash, "incident_sha256": ihash, "impact_sha256": xhash, "relate_wasm": "1.5.0"}
     (OUT / "MANIFEST.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {OUT.relative_to(ROOT)}: native store ({sum((OUT / 'native' / n).stat().st_size for n in hashes) // 1024} KB), "
           f"trace.graph.json, questions.json, MANIFEST.json")

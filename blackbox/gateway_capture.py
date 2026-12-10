@@ -1,4 +1,4 @@
-﻿"""Gateway tools that capture reads and edits with version tokens (blackbox/capture.py holds the logic).
+"""Gateway tools that capture reads and edits with version tokens (blackbox/capture.py holds the logic).
 
 Through the gateway the capture also becomes an enforcement point: `edit_file` refuses a path another session holds a live claim on,
 before any byte is written (the same CLAIM_HELD rule as propose_edit)."""
@@ -10,6 +10,31 @@ from blackbox import capture
 
 
 class CaptureMixin:
+    _impact = None
+
+    def impact_query(self, query: str, max_hops: int = 6, text: bool = False, pick: int | None = None) -> dict:
+        """Read-only: callers (with hop counts and paths), public APIs reached, ranked tests with reasons, history-only co-change, and what is unknown.
+        Does not change the store or any file. The index is built once per gateway from the working tree at that moment."""
+        from blackbox import history, impact
+        if not 1 <= int(max_hops) <= 10:
+            raise self._tool_error("max_hops must be between 1 and 10")
+        with self._write_lock:
+            if self._impact is None:
+                hist = None
+                try:
+                    import subprocess
+                    from blackbox.store import open_store
+                    top = subprocess.run(["git", "-C", str(self.target), "rev-parse", "--show-toplevel"], capture_output=True, text=True, encoding="utf-8")
+                    if top.returncode == 0:
+                        root = Path(top.stdout.strip()).resolve()
+                        prefix = self.target.relative_to(root).as_posix()
+                        hist = open_store(":memory:")
+                        history.ingest(hist, root, "HEAD", "" if prefix == "." else prefix)
+                except Exception:                                  # noqa: BLE001  (no Git here: the answer says history is unavailable)
+                    hist = None
+                self._impact = self._db(lambda c: impact.Index(self.target, "ledger", c, hist))
+            return self._impact.impact(query, int(max_hops), bool(text), pick)
+
     capture_log: Path | None = None
     _capture_ws: capture.CaptureWorkspace | None = None
 

@@ -42,3 +42,19 @@ def test_native_graph_has_the_same_node_count_as_the_store():
     graph = json.loads((DATA / "native" / "graph.json").read_text(encoding="utf-8"))
     nodes = graph.get("nodes") if isinstance(graph, dict) else None
     assert nodes is not None and len(nodes) == manifest()["plain"]["counts"]
+
+
+def test_incident_and_impact_files_match_the_manifest_and_their_python_sources():
+    for name, key in (("incident.json", "incident_sha256"), ("impact.json", "impact_sha256"), ("questions.json", "questions_sha256")):
+        assert hashlib.sha256((DATA / name).read_bytes()).hexdigest() == manifest()[key], f"{name} drifted: run python scripts/export_viewer_data.py"
+    from blackbox import impact
+    doc = json.loads((DATA / "impact.json").read_text(encoding="utf-8"))
+    conn = open_store(ROOT / "stores" / "demo-flight.rl", read_only=True)
+    try:
+        index = impact.Index(ROOT / "demo-target", "ledger", conn)
+        for r in doc["results"]:
+            fresh = index.impact(r["query"])
+            fresh["command"] = r["command"]
+            assert fresh == r, f"impact.json is stale for {r['query']}"
+    finally:
+        conn.close()

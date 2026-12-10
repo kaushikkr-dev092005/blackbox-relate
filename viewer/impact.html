@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackbox.relate — impact of a change</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./incident.css">
+</head>
+<body>
+<main class="wrap" id="app" hidden>
+  <header>
+    <p class="eyebrow">Blackbox.relate — impact of a change</p>
+    <h1>What does changing this symbol reach?</h1>
+    <p class="lede">Callers with hop counts and exact paths, the public APIs they reach, and the tests that exercise them, with the reason for each. <span class="tag pre">precomputed</span> by <code>python -m blackbox impact</code> on the demo target; the command for each answer is shown below it.</p>
+  </header>
+  <section class="card">
+    <label for="sym"><b>Changed symbol or file</b></label>
+    <select id="sym" aria-label="changed symbol"></select>
+    <div id="body" aria-live="polite"></div>
+  </section>
+  <footer class="card links"><nav><a href="./incident.html">Which Agent Erased the Fix?</a><a href="./trace.html">Causal graph</a><a href="./index.html">Guard demo</a></nav></footer>
+</main>
+<div id="boot" class="boot"><b>Loading&hellip;</b></div>
+<script type="module" src="./impact.js"></script>
+</body>
+</html>

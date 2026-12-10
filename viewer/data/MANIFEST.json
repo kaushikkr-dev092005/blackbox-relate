@@ -13,5 +13,6 @@
  },
  "questions_sha256": "66d6f14124388736decc1b20d2608f033aa3af16022a74aac3b3f19bb8a73af4",
  "incident_sha256": "414f7bba3c9ad90c69cc02eb43bc41837ba73f36e90864b1bbb9494665fc59da",
+ "impact_sha256": "b6e1835478d5119837c5d0dd4e8c5c30e5a42c807feb0339da96b3705e7d9f74",
  "relate_wasm": "1.5.0"
 }

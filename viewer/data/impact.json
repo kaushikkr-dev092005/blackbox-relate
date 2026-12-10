@@ -1,0 +1,1350 @@
+{
+ "target": "demo-target",
+ "coverage": "stores/demo-flight.rl",
+ "results": [
+  {
+   "query": "ledger.money.round_money",
+   "resolved_as": "symbol",
+   "supported": true,
+   "symbols": [
+    "ledger.money.round_money"
+   ],
+   "candidates": [],
+   "callers": [
+    {
+     "symbol": "ledger.currency.convert",
+     "hops": 1,
+     "path": [
+      "ledger.currency.convert",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module"
+     ],
+     "file": "ledger/currency.py"
+    },
+    {
+     "symbol": "ledger.lineitem.line_total",
+     "hops": 1,
+     "path": [
+      "ledger.lineitem.line_total",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module"
+     ],
+     "file": "ledger/lineitem.py"
+    },
+    {
+     "symbol": "ledger.money.add_all",
+     "hops": 1,
+     "path": [
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "direct"
+     ],
+     "file": "ledger/money.py"
+    },
+    {
+     "symbol": "ledger.tax.tax_amount",
+     "hops": 1,
+     "path": [
+      "ledger.tax.tax_amount",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module"
+     ],
+     "file": "ledger/tax.py"
+    },
+    {
+     "symbol": "ledger.book.Book.balance",
+     "hops": 2,
+     "path": [
+      "ledger.book.Book.balance",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module",
+      "direct"
+     ],
+     "file": "ledger/book.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.subtotal",
+     "hops": 2,
+     "path": [
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module",
+      "direct"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.total",
+     "hops": 2,
+     "path": [
+      "ledger.invoice.Invoice.total",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module",
+      "direct"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.lineitem.LineItem.amount",
+     "hops": 2,
+     "path": [
+      "ledger.lineitem.LineItem.amount",
+      "ledger.lineitem.line_total",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "direct",
+      "module"
+     ],
+     "file": "ledger/lineitem.py"
+    },
+    {
+     "symbol": "ledger.lineitem.discounted_line_total",
+     "hops": 2,
+     "path": [
+      "ledger.lineitem.discounted_line_total",
+      "ledger.lineitem.line_total",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "direct",
+      "module"
+     ],
+     "file": "ledger/lineitem.py"
+    },
+    {
+     "symbol": "ledger.payments.apply_payment",
+     "hops": 2,
+     "path": [
+      "ledger.payments.apply_payment",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module",
+      "direct"
+     ],
+     "file": "ledger/payments.py"
+    },
+    {
+     "symbol": "ledger.report.revenue_summary",
+     "hops": 2,
+     "path": [
+      "ledger.report.revenue_summary",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module",
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    },
+    {
+     "symbol": "ledger.tax.gross",
+     "hops": 2,
+     "path": [
+      "ledger.tax.gross",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module",
+      "direct"
+     ],
+     "file": "ledger/tax.py"
+    },
+    {
+     "symbol": "ledger.tax.tax_for_region",
+     "hops": 2,
+     "path": [
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "direct",
+      "module"
+     ],
+     "file": "ledger/tax.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.discount_total",
+     "hops": 3,
+     "path": [
+      "ledger.invoice.Invoice.discount_total",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "self",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.net",
+     "hops": 3,
+     "path": [
+      "ledger.invoice.Invoice.net",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "self",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.tax_due",
+     "hops": 3,
+     "path": [
+      "ledger.invoice.Invoice.tax_due",
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module",
+      "direct",
+      "module"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.payments.is_settled",
+     "hops": 3,
+     "path": [
+      "ledger.payments.is_settled",
+      "ledger.payments.apply_payment",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "direct",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/payments.py"
+    },
+    {
+     "symbol": "ledger.report.render_report",
+     "hops": 3,
+     "path": [
+      "ledger.report.render_report",
+      "ledger.report.revenue_summary",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "direct",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    },
+    {
+     "symbol": "ledger.report.top_invoice",
+     "hops": 3,
+     "path": [
+      "ledger.report.top_invoice",
+      "ledger.invoice.Invoice.total",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "unique-method",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    }
+   ],
+   "public_apis": [
+    {
+     "symbol": "ledger.currency.convert",
+     "hops": 1,
+     "path": [
+      "ledger.currency.convert",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module"
+     ],
+     "file": "ledger/currency.py"
+    },
+    {
+     "symbol": "ledger.book.Book.balance",
+     "hops": 2,
+     "path": [
+      "ledger.book.Book.balance",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module",
+      "direct"
+     ],
+     "file": "ledger/book.py"
+    },
+    {
+     "symbol": "ledger.lineitem.discounted_line_total",
+     "hops": 2,
+     "path": [
+      "ledger.lineitem.discounted_line_total",
+      "ledger.lineitem.line_total",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "direct",
+      "module"
+     ],
+     "file": "ledger/lineitem.py"
+    },
+    {
+     "symbol": "ledger.tax.gross",
+     "hops": 2,
+     "path": [
+      "ledger.tax.gross",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "module",
+      "direct"
+     ],
+     "file": "ledger/tax.py"
+    },
+    {
+     "symbol": "ledger.payments.is_settled",
+     "hops": 3,
+     "path": [
+      "ledger.payments.is_settled",
+      "ledger.payments.apply_payment",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "direct",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/payments.py"
+    },
+    {
+     "symbol": "ledger.report.render_report",
+     "hops": 3,
+     "path": [
+      "ledger.report.render_report",
+      "ledger.report.revenue_summary",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "direct",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    },
+    {
+     "symbol": "ledger.report.top_invoice",
+     "hops": 3,
+     "path": [
+      "ledger.report.top_invoice",
+      "ledger.invoice.Invoice.total",
+      "ledger.money.add_all",
+      "ledger.money.round_money"
+     ],
+     "resolution": [
+      "unique-method",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    }
+   ],
+   "tests": [
+    {
+     "test": "tests/test_book.py::test_balance_of_unknown_account_is_zero",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.book.Book.balance)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_book.py::test_balance_sums_account_entries",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.book.Book.balance)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_currency.py::test_convert_rounds_half_even",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.currency.convert)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 1 hop(s) away (ledger.currency.convert)"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_subtotal_adds_lines",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_tax_due_in_texas",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_lineitem.py::test_discounted_line_total",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.discounted_line_total)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 2 hop(s) away (ledger.lineitem.discounted_line_total)"
+     ]
+    },
+    {
+     "test": "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 1 hop(s) away (ledger.lineitem.line_total)"
+     ]
+    },
+    {
+     "test": "tests/test_lineitem.py::test_line_total_simple",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 1 hop(s) away (ledger.lineitem.line_total)"
+     ]
+    },
+    {
+     "test": "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 1 hop(s) away (ledger.lineitem.line_total)"
+     ]
+    },
+    {
+     "test": "tests/test_lineitem.py::test_lineitem_amount_method",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_money.py::test_add_all_sums_cents",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 1 hop(s) away (ledger.money.add_all)"
+     ]
+    },
+    {
+     "test": "tests/test_payments.py::test_apply_payment_leaves_balance",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.payments.apply_payment)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 2 hop(s) away (ledger.payments.apply_payment)"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_render_report_lists_totals",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.report.revenue_summary)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.report.render_report)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 3 hop(s) away (ledger.report.render_report)"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_revenue_summary_counts_invoices",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.report.revenue_summary)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 2 hop(s) away (ledger.report.revenue_summary)"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.lineitem.line_total)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.lineitem.LineItem.amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.report.revenue_summary)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 2 hop(s) away (ledger.report.revenue_summary)"
+     ]
+    },
+    {
+     "test": "tests/test_tax.py::test_gross_adds_tax",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.money.add_all)",
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.tax.gross)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 2 hop(s) away (ledger.tax.gross)"
+     ]
+    },
+    {
+     "test": "tests/test_tax.py::test_tax_amount_simple",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_amount)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 1 hop(s) away (ledger.tax.tax_amount)"
+     ]
+    },
+    {
+     "test": "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_amount)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 2 hop(s) away (ledger.tax.tax_for_region)"
+     ]
+    },
+    {
+     "test": "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_amount)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 1 hop(s) away (ledger.tax.tax_amount)"
+     ]
+    }
+   ],
+   "cochange": [],
+   "history": null,
+   "reviewers": [],
+   "coverage_gaps": [
+    "2 caller(s) have no test evidence: ledger.payments.is_settled, ledger.report.top_invoice",
+    "13 call site(s) could not be resolved to a project symbol and are not in the callers list",
+    "no Git history index: co-change, history window and reviewers are unavailable"
+   ],
+   "unresolved": {
+    "calls": 13,
+    "external": 15,
+    "resolved": 60
+   },
+   "command": "python -m blackbox impact ledger.money.round_money --store stores/demo-flight.rl"
+  },
+  {
+   "query": "ledger.tax.tax_amount",
+   "resolved_as": "symbol",
+   "supported": true,
+   "symbols": [
+    "ledger.tax.tax_amount"
+   ],
+   "candidates": [],
+   "callers": [
+    {
+     "symbol": "ledger.tax.tax_for_region",
+     "hops": 1,
+     "path": [
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount"
+     ],
+     "resolution": [
+      "direct"
+     ],
+     "file": "ledger/tax.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.tax_due",
+     "hops": 2,
+     "path": [
+      "ledger.invoice.Invoice.tax_due",
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount"
+     ],
+     "resolution": [
+      "module",
+      "direct"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.tax.gross",
+     "hops": 2,
+     "path": [
+      "ledger.tax.gross",
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount"
+     ],
+     "resolution": [
+      "direct",
+      "direct"
+     ],
+     "file": "ledger/tax.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.total",
+     "hops": 3,
+     "path": [
+      "ledger.invoice.Invoice.total",
+      "ledger.invoice.Invoice.tax_due",
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount"
+     ],
+     "resolution": [
+      "self",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.report.revenue_summary",
+     "hops": 3,
+     "path": [
+      "ledger.report.revenue_summary",
+      "ledger.invoice.Invoice.tax_due",
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount"
+     ],
+     "resolution": [
+      "unique-method",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    },
+    {
+     "symbol": "ledger.report.render_report",
+     "hops": 4,
+     "path": [
+      "ledger.report.render_report",
+      "ledger.report.revenue_summary",
+      "ledger.invoice.Invoice.tax_due",
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount"
+     ],
+     "resolution": [
+      "direct",
+      "unique-method",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    },
+    {
+     "symbol": "ledger.report.top_invoice",
+     "hops": 4,
+     "path": [
+      "ledger.report.top_invoice",
+      "ledger.invoice.Invoice.total",
+      "ledger.invoice.Invoice.tax_due",
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount"
+     ],
+     "resolution": [
+      "unique-method",
+      "self",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    }
+   ],
+   "public_apis": [
+    {
+     "symbol": "ledger.tax.gross",
+     "hops": 2,
+     "path": [
+      "ledger.tax.gross",
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount"
+     ],
+     "resolution": [
+      "direct",
+      "direct"
+     ],
+     "file": "ledger/tax.py"
+    },
+    {
+     "symbol": "ledger.report.render_report",
+     "hops": 4,
+     "path": [
+      "ledger.report.render_report",
+      "ledger.report.revenue_summary",
+      "ledger.invoice.Invoice.tax_due",
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount"
+     ],
+     "resolution": [
+      "direct",
+      "unique-method",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    },
+    {
+     "symbol": "ledger.report.top_invoice",
+     "hops": 4,
+     "path": [
+      "ledger.report.top_invoice",
+      "ledger.invoice.Invoice.total",
+      "ledger.invoice.Invoice.tax_due",
+      "ledger.tax.tax_for_region",
+      "ledger.tax.tax_amount"
+     ],
+     "resolution": [
+      "unique-method",
+      "self",
+      "module",
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    }
+   ],
+   "tests": [
+    {
+     "test": "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_tax_due_in_texas",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_render_report_lists_totals",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.report.revenue_summary)",
+      "measured coverage: executes a caller 4 hop(s) away (ledger.report.render_report)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 4 hop(s) away (ledger.report.render_report)"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_revenue_summary_counts_invoices",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.report.revenue_summary)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 3 hop(s) away (ledger.report.revenue_summary)"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.report.revenue_summary)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 3 hop(s) away (ledger.report.revenue_summary)"
+     ]
+    },
+    {
+     "test": "tests/test_tax.py::test_gross_adds_tax",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.tax.gross)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 2 hop(s) away (ledger.tax.gross)"
+     ]
+    },
+    {
+     "test": "tests/test_tax.py::test_tax_amount_simple",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_tax.py::test_tax_for_region_ca_rounds_half_even",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.tax.tax_for_region)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 1 hop(s) away (ledger.tax.tax_for_region)"
+     ]
+    },
+    {
+     "test": "tests/test_tax.py::test_tax_rounds_half_even_on_exact_half_cent",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names the changed symbol"
+     ]
+    }
+   ],
+   "cochange": [],
+   "history": null,
+   "reviewers": [],
+   "coverage_gaps": [
+    "1 caller(s) have no test evidence: ledger.report.top_invoice",
+    "13 call site(s) could not be resolved to a project symbol and are not in the callers list",
+    "no Git history index: co-change, history window and reviewers are unavailable"
+   ],
+   "unresolved": {
+    "calls": 13,
+    "external": 15,
+    "resolved": 60
+   },
+   "command": "python -m blackbox impact ledger.tax.tax_amount --store stores/demo-flight.rl"
+  },
+  {
+   "query": "ledger/lineitem.py",
+   "resolved_as": "file",
+   "supported": true,
+   "symbols": [
+    "ledger.lineitem.LineItem.__init__",
+    "ledger.lineitem.LineItem.amount",
+    "ledger.lineitem.line_total",
+    "ledger.lineitem.discounted_line_total"
+   ],
+   "candidates": [],
+   "callers": [
+    {
+     "symbol": "ledger.invoice.Invoice.subtotal",
+     "hops": 1,
+     "path": [
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.lineitem.LineItem.amount"
+     ],
+     "resolution": [
+      "unique-method"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.discount_total",
+     "hops": 2,
+     "path": [
+      "ledger.invoice.Invoice.discount_total",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.lineitem.LineItem.amount"
+     ],
+     "resolution": [
+      "self",
+      "unique-method"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.net",
+     "hops": 2,
+     "path": [
+      "ledger.invoice.Invoice.net",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.lineitem.LineItem.amount"
+     ],
+     "resolution": [
+      "self",
+      "unique-method"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.report.revenue_summary",
+     "hops": 2,
+     "path": [
+      "ledger.report.revenue_summary",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.lineitem.LineItem.amount"
+     ],
+     "resolution": [
+      "unique-method",
+      "unique-method"
+     ],
+     "file": "ledger/report.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.tax_due",
+     "hops": 3,
+     "path": [
+      "ledger.invoice.Invoice.tax_due",
+      "ledger.invoice.Invoice.net",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.lineitem.LineItem.amount"
+     ],
+     "resolution": [
+      "self",
+      "self",
+      "unique-method"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.invoice.Invoice.total",
+     "hops": 3,
+     "path": [
+      "ledger.invoice.Invoice.total",
+      "ledger.invoice.Invoice.net",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.lineitem.LineItem.amount"
+     ],
+     "resolution": [
+      "self",
+      "self",
+      "unique-method"
+     ],
+     "file": "ledger/invoice.py"
+    },
+    {
+     "symbol": "ledger.report.render_report",
+     "hops": 3,
+     "path": [
+      "ledger.report.render_report",
+      "ledger.report.revenue_summary",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.lineitem.LineItem.amount"
+     ],
+     "resolution": [
+      "direct",
+      "unique-method",
+      "unique-method"
+     ],
+     "file": "ledger/report.py"
+    },
+    {
+     "symbol": "ledger.report.top_invoice",
+     "hops": 4,
+     "path": [
+      "ledger.report.top_invoice",
+      "ledger.invoice.Invoice.total",
+      "ledger.invoice.Invoice.net",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.lineitem.LineItem.amount"
+     ],
+     "resolution": [
+      "unique-method",
+      "self",
+      "self",
+      "unique-method"
+     ],
+     "file": "ledger/report.py"
+    }
+   ],
+   "public_apis": [
+    {
+     "symbol": "ledger.report.render_report",
+     "hops": 3,
+     "path": [
+      "ledger.report.render_report",
+      "ledger.report.revenue_summary",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.lineitem.LineItem.amount"
+     ],
+     "resolution": [
+      "direct",
+      "unique-method",
+      "unique-method"
+     ],
+     "file": "ledger/report.py"
+    },
+    {
+     "symbol": "ledger.report.top_invoice",
+     "hops": 4,
+     "path": [
+      "ledger.report.top_invoice",
+      "ledger.invoice.Invoice.total",
+      "ledger.invoice.Invoice.net",
+      "ledger.invoice.Invoice.subtotal",
+      "ledger.lineitem.LineItem.amount"
+     ],
+     "resolution": [
+      "unique-method",
+      "self",
+      "self",
+      "unique-method"
+     ],
+     "file": "ledger/report.py"
+    }
+   ],
+   "tests": [
+    {
+     "test": "tests/test_invoice.py::test_bulk_discount_applied_to_total",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_subtotal_adds_lines",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_subtotal_with_half_cent_line_rounds_up",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_tax_due_in_texas",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_lineitem.py::test_discounted_line_total",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_lineitem.py::test_line_total_half_cent_rounds_up",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_lineitem.py::test_line_total_simple",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_lineitem.py::test_line_total_three_at_835_rounds_up",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_lineitem.py::test_lineitem_amount_method",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_render_report_lists_totals",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.report.revenue_summary)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.report.render_report)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 3 hop(s) away (ledger.report.render_report)"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_revenue_summary_counts_invoices",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.report.revenue_summary)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 2 hop(s) away (ledger.report.revenue_summary)"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.report.revenue_summary)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 2 hop(s) away (ledger.report.revenue_summary)"
+     ]
+    },
+    {
+     "test": "tests/test_invoice.py::test_empty_invoice_total_is_zero",
+     "score": 0.75,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.invoice.Invoice.subtotal)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.discount_total)",
+      "measured coverage: executes a caller 2 hop(s) away (ledger.invoice.Invoice.net)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.tax_due)",
+      "measured coverage: executes a caller 3 hop(s) away (ledger.invoice.Invoice.total)"
+     ]
+    }
+   ],
+   "cochange": [],
+   "history": null,
+   "reviewers": [],
+   "coverage_gaps": [
+    "1 caller(s) have no test evidence: ledger.report.top_invoice",
+    "13 call site(s) could not be resolved to a project symbol and are not in the callers list",
+    "no Git history index: co-change, history window and reviewers are unavailable"
+   ],
+   "unresolved": {
+    "calls": 13,
+    "external": 15,
+    "resolved": 60
+   },
+   "command": "python -m blackbox impact ledger/lineitem.py --store stores/demo-flight.rl"
+  },
+  {
+   "query": "ledger.report.revenue_summary",
+   "resolved_as": "symbol",
+   "supported": true,
+   "symbols": [
+    "ledger.report.revenue_summary"
+   ],
+   "candidates": [],
+   "callers": [
+    {
+     "symbol": "ledger.report.render_report",
+     "hops": 1,
+     "path": [
+      "ledger.report.render_report",
+      "ledger.report.revenue_summary"
+     ],
+     "resolution": [
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    }
+   ],
+   "public_apis": [
+    {
+     "symbol": "ledger.report.render_report",
+     "hops": 1,
+     "path": [
+      "ledger.report.render_report",
+      "ledger.report.revenue_summary"
+     ],
+     "resolution": [
+      "direct"
+     ],
+     "file": "ledger/report.py"
+    }
+   ],
+   "tests": [
+    {
+     "test": "tests/test_report.py::test_render_report_lists_totals",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes a caller 1 hop(s) away (ledger.report.render_report)",
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names a caller 1 hop(s) away (ledger.report.render_report)"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_revenue_summary_counts_invoices",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names the changed symbol"
+     ]
+    },
+    {
+     "test": "tests/test_report.py::test_revenue_summary_subtotal_with_half_cent_invoice",
+     "score": 1.0,
+     "reasons": [
+      "measured coverage: executes the changed symbol",
+      "static reference: test code names the changed symbol"
+     ]
+    }
+   ],
+   "cochange": [],
+   "history": null,
+   "reviewers": [],
+   "coverage_gaps": [
+    "13 call site(s) could not be resolved to a project symbol and are not in the callers list",
+    "no Git history index: co-change, history window and reviewers are unavailable"
+   ],
+   "unresolved": {
+    "calls": 13,
+    "external": 15,
+    "resolved": 60
+   },
+   "command": "python -m blackbox impact ledger.report.revenue_summary --store stores/demo-flight.rl"
+  }
+ ]
+}

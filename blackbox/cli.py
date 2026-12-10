@@ -281,6 +281,31 @@ def cmd_capture(args) -> int:
     return 2
 
 
+def cmd_impact(args) -> int:
+    from blackbox import history, impact
+    from blackbox.store import open_store
+
+    conn = hist = None
+    if args.store and Path(args.store).exists() and not args.no_coverage:
+        conn = open_store(args.store, read_only=True)
+    try:
+        if args.repo:
+            hist = open_store(args.history_store or ":memory:")
+            top = args.subdir or ""
+            history.ingest(hist, Path(args.repo), args.rev, top)
+        index = impact.Index(Path(args.target), args.package, conn, hist)
+        r = index.impact(args.query, args.max_hops, args.text, args.pick, use_coverage=not args.no_coverage, reviewers=args.reviewers)
+    except (RuntimeError, OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        for c in (conn, hist):
+            if c is not None:
+                c.close()
+    print(json.dumps(r, indent=2) if args.json else impact.render(r))
+    return 0 if r["symbols"] else 3
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="blackbox", description="Blackbox.relate")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -334,6 +359,23 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--run", default="capture")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_capture)
+
+    p = sub.add_parser("impact", help="impact of changing a Python symbol or file: callers, public APIs, ranked tests with reasons, history-only co-change (exit 3 = nothing resolved)")
+    p.add_argument("query", help="a qualified symbol (ledger.money.round_money), a path (ledger/money.py) or, with --text, wording")
+    p.add_argument("--target", default=str(REPO_ROOT / "demo-target"))
+    p.add_argument("--package", default="ledger")
+    p.add_argument("--store", default=None, help="a seeded store with measured coverage (COVERS edges); optional")
+    p.add_argument("--repo", default=None, help="a Git repository to index for co-change, history window and reviewers")
+    p.add_argument("--subdir", default="", help="limit the history to this folder of the repository")
+    p.add_argument("--rev", default="HEAD")
+    p.add_argument("--history-store", default=None, help="keep the incremental history index here (default: in memory)")
+    p.add_argument("--max-hops", type=int, default=6)
+    p.add_argument("--text", action="store_true")
+    p.add_argument("--pick", type=int, default=None, help="with --text: traverse the Nth candidate")
+    p.add_argument("--no-coverage", action="store_true", help="ignore measured coverage (static references only)")
+    p.add_argument("--reviewers", action="store_true", help="also suggest reviewers from local Git history, scoped to the affected files")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_impact)
 
     p = sub.add_parser("export", help="write a *.graph.json (the viewer's input) from a store")
     p.add_argument("--store", default=str(REPO_ROOT / "stores" / "demo-flight.rl"))

@@ -197,6 +197,20 @@ try {
     await trace.close();
   });
 
+  await test("the impact evidence view lists callers with hop counts and ranked tests with reasons, and says what is not known", async () => {
+    const p = await ctx.newPage();
+    await p.goto(`${base}${V}/impact.html`);
+    await p.waitForFunction(() => window.__impact && window.__impact.ready !== undefined, null, { timeout: 30000 });
+    assert.equal(await p.evaluate(() => window.__impact.ready), true);
+    const body = (await p.locator("#body").innerText()).replace(/\s+/g, " ");
+    assert.match(body, /Callers \(19\)/); assert.match(body, /ledger\.currency\.convert/); assert.match(body, /measured coverage: executes/);
+    assert.match(body, /What is not known/); assert.match(body, /python -m blackbox impact ledger\.money\.round_money/);
+    assert.equal(await p.locator("#body tr[data-hops=\"2\"]").first().isVisible(), true);
+    await p.locator("#sym").selectOption({ index: 1 });
+    assert.match(await text(p, "#body"), /ledger\.tax\.tax_amount/);
+    await p.close();
+  });
+
   await test("no console errors, no uncaught page errors, no external requests during the whole run", async () => {
     assert.deepEqual(consoleErrors, []); assert.deepEqual(pageErrors, []); assert.deepEqual(external, []); assert.deepEqual(badResponses, []);
   });

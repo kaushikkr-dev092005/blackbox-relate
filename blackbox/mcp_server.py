@@ -87,6 +87,11 @@ def build_mcp(gw: Gateway, host: str = "127.0.0.1", port: int = 8000) -> FastMCP
         return await run(gw.propose_edit, agent, symbol_id, new_source, rationale, base_seq)
 
     @mcp.tool()
+    async def impact(query: str, max_hops: int = 6, text: bool = False, pick: int | None = None) -> dict:
+        """Read-only impact of changing a Python symbol or file: transitive callers with hop counts and paths, public APIs reached, ranked tests with reasons, history-only co-change, coverage gaps and unresolved calls. Query by symbol (ledger.money.round_money) or path; text=true resolves wording to candidate symbols."""
+        return await run(gw.impact_query, query, max_hops, text, pick)
+
+    @mcp.tool()
     async def read_file(session: str, path: str) -> dict:
         """Read a file and get its version token. Cite that token as base_token in edit_file: it is how the base of your edit is verified."""
         return await run(gw.read_file, session, path)
