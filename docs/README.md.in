@@ -1,5 +1,7 @@
 # Blackbox.relate
 
+**[Watch the demo video](https://youtu.be/Xn2fijdBsYw)** · **[Open the live demo](https://kaushikkr-dev092005.github.io/blackbox-relate/)** (GitHub Pages, no sign-in)
+
 **A flight recorder and causal time machine for multi-agent coding runs, built on [Relate](https://relatedb.ai) by Neo4j.** Several agents work on one codebase. Everything they read, write, run and get rejected for becomes one Relate graph. A guard backed by that graph **rejects** a harmful edit before it lands (act 1, shown with scripted agents), and a causal event graph **explains** a run afterwards: who broke the build, which reads were stale, what was wasted, and what a counterfactual replay would have changed (act 2).
 
 [![CI](https://github.com/kaushikkr-dev092005/blackbox-relate/actions/workflows/ci.yml/badge.svg)](https://github.com/kaushikkr-dev092005/blackbox-relate/actions/workflows/ci.yml) MIT licence · Relate pinned at 1.5.0 · Python 3.11+ · no LLM, no API key, works offline
@@ -85,7 +87,7 @@ Run `python examples/capture_config.py` to reproduce the input from real reads a
 
 ## Judge walkthrough
 
-The chapter guide follows the original incident and each reviewed change. The author will publish the 83-second video separately. The browser demos and reproduction commands below are available now.
+The chapter guide follows the original incident and each reviewed change. The video is on YouTube: [https://youtu.be/Xn2fijdBsYw](https://youtu.be/Xn2fijdBsYw). The browser demos and reproduction commands below are available now.
 
 | Time | What to watch |
 |---|---|
@@ -287,7 +289,7 @@ The other four presets (`python -m blackbox query Q1 --show`; plans with `EXPLAI
 | **Documentation and reproducibility** | 15 | This README; [SCHEMA](docs/SCHEMA.md), [CAUSALITY](docs/CAUSALITY.md), [QUERIES](docs/QUERIES.md), [REPLAY](docs/REPLAY.md), [ARCHITECTURE](docs/ARCHITECTURE.md), [AUDIT](docs/AUDIT.md). Every number above is printed by a command shown next to it; the README itself is generated from the code and a test fails if it goes stale. |
 | **Creativity** | 10 | A flight recorder whose replay *is* its graph-completeness test; waste and blame computed from recorded data flow; tamper-evident chains; an isometric workflow view of the run. |
 
-Mandatory items: public repository with topic `relate` ([link](https://github.com/kaushikkr-dev092005/blackbox-relate)); a persistent store you can inspect (`stores/*.rl`); Relate running (the viewers and `demo`); a demo video (see top).
+Mandatory items: public repository with topic `relate` ([link](https://github.com/kaushikkr-dev092005/blackbox-relate)); a persistent store you can inspect (`stores/*.rl`); Relate running (the viewers and `demo`); a demo video ([YouTube](https://youtu.be/Xn2fijdBsYw)).
 
 ## Architecture
 
