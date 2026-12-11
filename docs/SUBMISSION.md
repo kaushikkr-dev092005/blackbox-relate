@@ -13,7 +13,7 @@ A flight recorder and causal time machine for multi-agent coding runs: a graph-b
 - **Judge entry point** (Which Agent Erased the Fix?, no sign-in): https://kaushikkr-dev092005.github.io/blackbox-relate/incident.html
 - Live guard demo (Relate WASM in the browser, no install): https://kaushikkr-dev092005.github.io/blackbox-relate/
 - Live causal event graph (opens the committed Relate store itself): https://kaushikkr-dev092005.github.io/blackbox-relate/trace.html
-- Demo video: the owner's own video is attached to the submission (none is generated or stored in this repository). A narration and shot list is in `docs/DEMO_SCRIPT.md`; no recording has been made from it (video pending).
+- **Demo video** (YouTube): https://youtu.be/Xn2fijdBsYw
 - Committed Relate stores: `stores/trace.rl` (act 2, 11 runs) and `stores/demo-flight.rl` (act 1), single-file stores.
 
 ## Inspiration / the problem
@@ -67,7 +67,7 @@ An LLM-driven policy on the same gateway (real context-window edges instead of d
 Python, Relate (embedded, CLI and WASM), MCP, coverage.py, pytest, Cytoscape.js, JavaScript (native modules), GitHub Actions and Pages.
 
 ## Before submitting (author checklist)
-1. Upload the captioned MP4 and check that its Devpost link plays in a signed-out browser.
+1. Paste the demo video link (https://youtu.be/Xn2fijdBsYw) into the Devpost form and check that it plays in a signed-out browser.
 2. Confirm the repository is public and has the topics `relate` and `relate-neo4j-hackathon` (it does at the time of writing).
 3. Open both live links in a private window, hard-refresh once, and press **G** / **Run Cypher in this tab**.
 4. Paste this file's sections into the Devpost form.
